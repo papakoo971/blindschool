@@ -1,0 +1,112 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-heading: var(--font-sans);
+  --color-destructive-bg: var(--destructive-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * 색은 docs/HOMEPAGE_DESIGN.md 4절을 따른다. 대비는 흰 화면 기준이다.
+ * 다크 모드는 파일럿 범위 밖이라 .dark 값은 두지 않는다. 색은 이 변수로만 참조한다.
+ */
+:root {
+  --background: #ffffff; /* 화면: 목록, 정보표, 입력란 */
+  --foreground: #172d34; /* 본문 13.2:1 (옅은 배경 위) */
+  --card: #ffffff;
+  --card-foreground: #172d34;
+  --popover: #ffffff;
+  --popover-foreground: #172d34;
+  --primary: #145462; /* 강조: 검색 버튼, 활성 링크, 포커스. 흰 글자 8.49:1 */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f6f5;
+  --secondary-foreground: #172d34;
+  --muted: #f1f6f5; /* 바탕: 홈 검색 영역, 옅은 배경 */
+  --muted-foreground: #465d63; /* 보조 글자 6.99:1 (흰 화면), 6.40:1 (옅은 배경) */
+  --accent: #e3eeec; /* 선택지 hover 배경 */
+  --accent-foreground: #172d34;
+  --destructive: #b3261e; /* 오류 6.54:1 */
+  --destructive-bg: #fbeaea;
+  --success: #1e6b3a; /* 성공 6.52:1 */
+  --success-bg: #e7f3ec;
+  --warning: #8a5a00; /* 경고 5.93:1 */
+  --warning-bg: #fdf3e1;
+  --border: #c7d6d4; /* 장식용 구분선. 입력란 테두리에는 쓰지 않는다. */
+  --input: #465d63; /* 입력란 테두리: 흰 화면 대비 6.99:1 */
+  --ring: #145462;
+  --chart-1: #145462;
+  --chart-2: #1e6b3a;
+  --chart-3: #8a5a00;
+  --chart-4: #465d63;
+  --chart-5: #b3261e;
+  --radius: 0.5rem;
+  --sidebar: #f1f6f5;
+  --sidebar-foreground: #172d34;
+  --sidebar-primary: #145462;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e3eeec;
+  --sidebar-accent-foreground: #172d34;
+  --sidebar-border: #c7d6d4;
+  --sidebar-ring: #145462;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* 키보드 포커스: 배경과 구분되는 2px 강조색 테두리 */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}

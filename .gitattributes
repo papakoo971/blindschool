@@ -1,0 +1,5 @@
+# 서버(Ubuntu)와 맞추기 위해 저장소의 텍스트 파일은 LF로 고정한다.
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.woff2 binary

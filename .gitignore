@@ -1,0 +1,33 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# next.js
+/.next/
+/out/
+/build
+
+# env files (secrets). Only the example is committed.
+.env*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+*.pem
+
+# local tool state
+.omc/
+.vercel
