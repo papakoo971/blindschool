@@ -31,6 +31,30 @@ Next.js(App Router)·TypeScript 웹 앱, PostgreSQL, Better Auth를 쓴다. MSI 
 
 ## 현재 상태
 
-- 기획 문서 작성 단계이며 앱 코드는 아직 없다.
-- 다음 작업은 [구현 계획](docs/IMPLEMENTATION_PLAN.md)의 1단계, 샘플 데이터로 학교 검색과 학교 프로필을 만드는 것이다.
-- 시작 전에 정할 것: 서비스 이름, 교원 여부 확인 방식, 처리방침의 빈칸
+- **P0(공개 학교 탐색)를 로컬 개발 환경에서 완성했다.** 홈 검색, 학교 결과, 학교 프로필, 하단 안내 페이지가 샘플 자료 30건으로 동작한다.
+- 나이스 실제 자료 적재 스크립트는 준비되어 있고, 인증키를 받으면 실행한다.
+- 다음: 나이스 키로 실제 학교 적재 → 서버 준비([PRD 13절](docs/PRD.md#13-마일스톤) 마일스톤 2) → 서비스 이름(D1) 결정
+
+## 개발 환경
+
+필요한 것: Node.js 22, PostgreSQL 16(로컬).
+
+```bash
+npm install
+cp .env.example .env.local      # DB 주소와 나이스 키를 채운다
+npm run db:migrate              # 개발 DB에 표 만들기
+npm run db:migrate -- --test    # 테스트 DB에 표 만들기
+npm run schools:seed            # 샘플 학교 30건 넣기 (나이스 키가 없을 때)
+npm run dev                     # http://localhost:3000
+```
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `npm run schools:import` | 나이스에서 경북 학교를 받아 구미·김천·경산·칠곡만 반영한다. `-- --dry-run`은 건수만 확인한다. |
+| `npm run schools:seed` | 개발용 샘플 학교를 넣는다. 같은 명령을 다시 실행해도 중복되지 않는다. |
+| `npm run db:generate` | `src/db/schema.ts`를 바꾼 뒤 마이그레이션 파일을 만든다. |
+| `npm run typecheck` · `npm run lint` | 타입 검사와 린트 |
+| `npm test` | 단위 테스트와 테스트 DB 통합 테스트(Vitest) |
+| `npm run test:e2e` | 테스트 DB 준비 → 빌드 → 화면 테스트(Playwright, 데스크톱과 360px 모바일) |
+
+이 저장소는 Next.js 16을 쓴다. 이전 버전과 다른 점이 많으므로 코드를 고치기 전에 `node_modules/next/dist/docs/`의 해당 문서를 읽는다([AGENTS.md](AGENTS.md)).

@@ -1,0 +1,1 @@
+ALTER TABLE "school_imports" ADD COLUMN "office_code" text NOT NULL;

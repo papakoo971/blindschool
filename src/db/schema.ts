@@ -65,6 +65,8 @@ export const importStatusEnum = pgEnum("school_import_status", [
 
 export const schoolImports = pgTable("school_imports", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  // 어느 출처의 적재인지. 급감 판정은 같은 출처의 직전 성공과 비교한다.
+  officeCode: text("office_code").notNull(),
   startedAt: timestamp("started_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
