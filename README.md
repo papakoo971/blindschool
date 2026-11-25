@@ -22,6 +22,7 @@ Next.js(App Router)·TypeScript 웹 앱, PostgreSQL, Better Auth를 쓴다. MSI 
 
 | 문서 | 내용 |
 | --- | --- |
+| [작업 기록](docs/WORKLOG.md) | **날짜별 진행 상황.** 한 일, 정한 것, 남은 일, 다음에 시작할 곳 |
 | [제품 요구사항(PRD)](docs/PRD.md) | **기준 문서.** 목표와 비목표, 대상 사용자, 출시 범위(P0·P1·P2), 기능·비기능 요구사항, 지표, 남은 결정 |
 | [구현 계획](docs/IMPLEMENTATION_PLAN.md) | 화면별 완료 기준, 데이터와 권한, 교원 인증, 단계별 작업 순서, 확정이 필요한 결정 |
 | [홈페이지 구조와 디자인](docs/HOMEPAGE_DESIGN.md) | 메뉴와 경로, 첫 화면 구성, 상태별 화면, 색상·글꼴·컴포넌트 기준 |
