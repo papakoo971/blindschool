@@ -1,7 +1,7 @@
 import "server-only";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import * as schema from "./schema";
+import * as schema from "./tables";
 
 // 개발 서버의 코드 다시 불러오기(HMR) 때마다 연결 풀이 새로 생기지 않도록 전역에 하나만 둔다.
 const globalForDb = globalThis as unknown as { pgPool?: Pool };

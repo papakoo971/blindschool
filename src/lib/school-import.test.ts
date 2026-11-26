@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import * as schema from "@/db/schema";
+import * as schema from "@/db/tables";
 import { schoolImports, schools, type NewSchool } from "@/db/schema";
 import { applySchoolImport, dedupeSchools, shouldHold } from "./school-import";
 

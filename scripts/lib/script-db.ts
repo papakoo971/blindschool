@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import * as schema from "../../src/db/schema";
+import * as schema from "../../src/db/tables";
 
 export function openScriptDb(argv = process.argv) {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");

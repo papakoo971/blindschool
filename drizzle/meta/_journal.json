@@ -15,6 +15,13 @@
       "when": 1795616526640,
       "tag": "0001_import_office_code",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795654583881,
+      "tag": "0002_auth_and_teacher_verification",
+      "breakpoints": true
     }
   ]
 }

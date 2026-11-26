@@ -2,7 +2,7 @@
 // DB 연결은 호출하는 쪽이 넘긴다(스크립트는 Next 서버 밖에서 돈다).
 import { and, desc, eq, notInArray, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import * as schema from "@/db/schema";
+import * as schema from "@/db/tables";
 import { schoolImports, schools, type NewSchool } from "@/db/schema";
 
 export type Db = NodePgDatabase<typeof schema>;
