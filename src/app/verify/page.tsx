@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Notice } from "@/components/form-parts";
 import { TEACHER_STATUS_LABEL, requireMember } from "@/lib/access";
-import { safeNextPath } from "@/lib/account-rules";
+import { expiringSoon, safeNextPath, todayInKorea } from "@/lib/account-rules";
 import { regionLabel } from "@/lib/school-codes";
 import { POSITION_CATEGORIES, PENDING_EXPIRY_DAYS, claimedPositionLabel } from "@/lib/teacher-verification";
 import { CancelRequestButton } from "./cancel-request-button";
@@ -42,6 +42,11 @@ async function VerifyBody({ searchParams }: { searchParams: PageProps<"/verify">
         <strong className="rounded-full bg-muted px-3 py-1 text-sm">{TEACHER_STATUS_LABEL[status]}</strong>
       </p>
 
+      {status === "approved" && credential && expiringSoon(credential, todayInKorea()) !== null && (
+        <Notice tone="warning" title={`교원 인증이 ${expiringSoon(credential, todayInKorea())}일 뒤에 끝나요`}>
+          재계약했다면 아래에서 새 재직증명서로 다시 인증해 주세요. 계정과 쓴 글은 그대로 남아요.
+        </Notice>
+      )}
       {status === "approved" && credential && (
         <>
           <Notice tone="success" title="교원 인증을 마쳤어요">
@@ -92,7 +97,11 @@ async function VerifyBody({ searchParams }: { searchParams: PageProps<"/verify">
         </Notice>
       )}
 
-      {(status === "none" || status === "rejected" || status === "expired" || status === "revoked") && (
+      {(status === "none" ||
+        status === "rejected" ||
+        status === "expired" ||
+        status === "revoked" ||
+        (status === "approved" && credential && expiringSoon(credential, todayInKorea()) !== null)) && (
         <>
           <section aria-labelledby="how-heading" className="grid gap-3">
             <h2 id="how-heading" className="text-lg font-semibold">

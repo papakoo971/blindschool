@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { db } from "@/db";
 import { requireAdmin } from "@/lib/access";
 import { claimedPositionLabel, listPendingRequests } from "@/lib/teacher-verification";
+import { AdminNav } from "../admin-nav";
 
 export const metadata: Metadata = { title: "교원 인증 검토", robots: { index: false } };
 
@@ -32,6 +33,7 @@ async function PendingList() {
   });
   return (
     <>
+      <AdminNav current="/admin/verifications" />
       <h1 className="text-[30px] font-bold leading-tight">교원 인증 검토</h1>
       <p className="mt-2 text-muted-foreground">
         자동 심사를 통과한 신청은 발급처 진위확인만 하면 돼요. 결정하면 파일은 바로 지워져요.

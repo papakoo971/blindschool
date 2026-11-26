@@ -35,7 +35,8 @@ Next.js(App Router)·TypeScript 웹 앱, PostgreSQL, Better Auth를 쓴다. MSI 
 - **P0(공개 학교 탐색) 완료.** 홈 검색, 학교 결과, 학교 프로필, 하단 안내 페이지가 샘플 자료 30건으로 동작한다.
 - **P1-A(계정과 교원 인증) 완료.** 가입·이메일 확인·로그인·비밀번호 재설정, 재직증명서 PDF 제출과 운영자 검토가 동작한다. 메일은 아직 개발 메일함(`storage/dev-mail/`)에만 쌓인다.
 - **P1-B(지역 게시판) 완료.** 글·댓글·알림, 지역·직위·학교급 필터, 학교 프로필에서 질문하기가 동작한다.
-- 다음: P1-C 신고와 운영. 사용자 확인이 필요한 것은 [작업 기록](docs/WORKLOG.md)의 ‘남은 일’에 있다.
+- **P1-C(신고와 운영) 완료.** 신고, 운영 화면(`/admin`), 숨김·이용 제한, 학교 정보 오류 제보, 기간제 만료 안내가 동작한다. **P1 기능 개발 완료.**
+- 다음: 서버 배포와 파일럿 준비. 사용자 확인이 필요한 것은 [작업 기록](docs/WORKLOG.md)의 ‘남은 일’에 있다.
 
 ## 노트북 운영
 
@@ -61,7 +62,7 @@ npm run dev                     # http://localhost:3000
 | `npm run schools:import` | 나이스에서 경북 학교를 받아 구미·김천·경산·칠곡만 반영한다. `-- --dry-run`은 건수만 확인한다. |
 | `npm run schools:seed` | 개발용 샘플 학교를 넣는다. 같은 명령을 다시 실행해도 중복되지 않는다. |
 | `npm run admin:grant -- 이메일` | 운영자 권한을 준다. `--revoke`로 거둔다. 감사 기록이 남는다. |
-| `npm run verifications:cleanup` | 30일 지난 인증 신청 만료, 기간제 자격 만료, 남은 파일 삭제. 서버에서 매일 실행한다. |
+| `npm run verifications:cleanup` | 30일 지난 인증 신청 만료, 기간제 자격 만료, 남은 파일 삭제, 만료 14일 전 안내 메일. 서버에서 매일 실행한다. |
 | `npm run db:generate` | `src/db/*schema.ts`를 바꾼 뒤 마이그레이션 파일을 만든다. |
 | `npm run typecheck` · `npm run lint` | 타입 검사와 린트 |
 | `npm test` | 단위 테스트와 테스트 DB 통합 테스트(Vitest) |

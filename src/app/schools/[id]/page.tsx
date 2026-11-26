@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SchoolErrorForm } from "@/components/school-error-form";
+import { getViewer } from "@/lib/access";
 import { levelLabel, regionLabel } from "@/lib/school-codes";
 import { getSchool } from "@/lib/school-queries";
 
@@ -99,6 +101,12 @@ async function SchoolProfile({ params }: { params: PageProps<"/schools/[id]">["p
         {school.sourceUpdatedOn && <> · 기준일 {formatDate(school.sourceUpdatedOn)}</>}
       </p>
 
+      <div className="mt-2">
+        <Suspense fallback={null}>
+          <SchoolErrorSection schoolId={school.id} />
+        </Suspense>
+      </div>
+
       <section aria-labelledby="ask-heading" className="mt-8 rounded-xl bg-muted p-4 md:p-6">
         <h2 id="ask-heading" className="text-lg font-semibold">
           이 지역 교원에게 묻고 싶은 게 있나요?
@@ -116,4 +124,20 @@ async function SchoolProfile({ params }: { params: PageProps<"/schools/[id]">["p
       </section>
     </article>
   );
+}
+
+/** 오류 제보는 로그인한 회원만. 비회원에게는 로그인 안내 링크를 보인다. */
+async function SchoolErrorSection({ schoolId }: { schoolId: number }) {
+  const viewer = await getViewer();
+  if (!viewer) {
+    return (
+      <Link
+        href={`/login?next=${encodeURIComponent(`/schools/${schoolId}`)}`}
+        className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+      >
+        정보가 틀렸나요? 로그인하고 오류 제보하기
+      </Link>
+    );
+  }
+  return <SchoolErrorForm schoolId={schoolId} />;
 }

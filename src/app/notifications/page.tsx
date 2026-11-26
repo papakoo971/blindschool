@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { db } from "@/db";
 import { requireVerifiedTeacher } from "@/lib/access";
+import { expiringSoon, todayInKorea } from "@/lib/account-rules";
+import { Notice } from "@/components/form-parts";
 import { listNotifications } from "@/lib/community";
 import { markAllReadAction } from "../community/actions";
 
@@ -29,8 +31,17 @@ async function NotificationList() {
   const viewer = await requireVerifiedTeacher("/notifications");
   const items = await listNotifications(db, viewer.id);
   const unread = items.filter((i) => !i.readAt && i.visible).length;
+  const daysLeft = expiringSoon(viewer.teacher.credential, todayInKorea());
   return (
     <div className="mt-6 grid gap-4">
+      {daysLeft !== null && (
+        <Notice tone="warning" title={`교원 인증이 ${daysLeft}일 뒤에 끝나요`}>
+          <Link href="/verify" className="underline underline-offset-4">
+            교원 인증 화면
+          </Link>
+          에서 새 재직증명서로 다시 인증할 수 있어요.
+        </Notice>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground">내 글에 새 댓글이 달리면 여기에 알려 드려요.</p>
         {unread > 0 && (

@@ -37,7 +37,7 @@ export async function AccountMenu() {
       )}
       {viewer.role === "admin" && (
         <li>
-          <Link href="/admin/verifications" className={linkClass}>
+          <Link href="/admin" className={linkClass}>
             운영
           </Link>
         </li>

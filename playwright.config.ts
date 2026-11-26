@@ -26,6 +26,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // 여러 테스트가 동시에 PDF 심사를 돌리면 서버 응답이 느려진다.
+  expect: { timeout: 10_000 },
   reporter: [["list"]],
   use: {
     baseURL: BASE_URL,

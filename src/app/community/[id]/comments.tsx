@@ -9,6 +9,7 @@ import {
   updateCommentAction,
   type CommentFormState,
 } from "../actions";
+import { ReportButton } from "@/components/report-button";
 import { ConfirmButton } from "./confirm-button";
 
 /** 글쓴이 표시: 별칭과 '인증 교원'만. 직위·소속은 보이지 않는다(PRD F-25). */
@@ -95,6 +96,7 @@ export function CommentItem({
       ) : (
         <p className="whitespace-pre-wrap break-words leading-relaxed">{comment.body}</p>
       )}
+      {!mine && <ReportButton targetType="comment" targetId={comment.id} />}
       {mine && !editing && (
         <div className="flex gap-2">
           <button

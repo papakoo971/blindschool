@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { requireVerifiedTeacher } from "@/lib/access";
 import { getPost, listComments, markRead } from "@/lib/community";
 import { LEVEL_TARGETS, POSITION_TARGETS, POST_TYPES, REGION_TARGETS, labelOf } from "@/lib/community-rules";
+import { ReportButton } from "@/components/report-button";
 import { deletePostAction } from "../actions";
 import { AuthorBadge, CommentForm, CommentItem } from "./comments";
 import { ConfirmButton } from "./confirm-button";
@@ -65,6 +66,11 @@ async function PostBody({ params }: { params: PageProps<"/community/[id]">["para
       </p>
       <div className="mt-6 whitespace-pre-wrap break-words border-y py-6 leading-relaxed">{post.body}</div>
 
+      {!mine && (
+        <div className="mt-2">
+          <ReportButton targetType="post" targetId={post.id} />
+        </div>
+      )}
       {mine && (
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
