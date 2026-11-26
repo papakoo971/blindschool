@@ -2,3 +2,4 @@
 export * from "./schema";
 export * from "./auth-schema";
 export * from "./teacher-schema";
+export * from "./community-schema";

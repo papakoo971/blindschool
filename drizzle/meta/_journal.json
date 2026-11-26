@@ -29,6 +29,13 @@
       "when": 1795657376208,
       "tag": "0003_verification_screening",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795658458702,
+      "tag": "0004_community",
+      "breakpoints": true
     }
   ]
 }
