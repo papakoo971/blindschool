@@ -32,9 +32,9 @@ Next.js(App Router)·TypeScript 웹 앱, PostgreSQL, Better Auth를 쓴다. MSI 
 
 ## 현재 상태
 
-- **P0(공개 학교 탐색)를 로컬 개발 환경에서 완성했다.** 홈 검색, 학교 결과, 학교 프로필, 하단 안내 페이지가 샘플 자료 30건으로 동작한다.
-- 나이스 실제 자료 적재 스크립트는 준비되어 있고, 인증키를 받으면 실행한다.
-- 다음: 나이스 키로 실제 학교 적재 → 서버 준비([PRD 13절](docs/PRD.md#13-마일스톤) 마일스톤 2) → 서비스 이름(D1) 결정
+- **P0(공개 학교 탐색) 완료.** 홈 검색, 학교 결과, 학교 프로필, 하단 안내 페이지가 샘플 자료 30건으로 동작한다.
+- **P1-A(계정과 교원 인증) 완료.** 가입·이메일 확인·로그인·비밀번호 재설정, 재직증명서 PDF 제출과 운영자 검토가 동작한다. 메일은 아직 개발 메일함(`storage/dev-mail/`)에만 쌓인다.
+- 다음: P1-B 게시판. 사용자 확인이 필요한 것은 [작업 기록](docs/WORKLOG.md)의 ‘남은 일’에 있다.
 
 ## 개발 환경
 
@@ -49,13 +49,19 @@ npm run schools:seed            # 샘플 학교 30건 넣기 (나이스 키가 �
 npm run dev                     # http://localhost:3000
 ```
 
+개발 중 가입 확인 메일과 비밀번호 재설정 메일은 `storage/dev-mail/`에 JSON 파일로 쌓인다. 그 안의 주소를 브라우저로 열면 된다. 운영자로 써 보려면 가입한 뒤 `npm run admin:grant -- 이메일`을 실행한다.
+
 | 명령 | 하는 일 |
 | --- | --- |
 | `npm run schools:import` | 나이스에서 경북 학교를 받아 구미·김천·경산·칠곡만 반영한다. `-- --dry-run`은 건수만 확인한다. |
 | `npm run schools:seed` | 개발용 샘플 학교를 넣는다. 같은 명령을 다시 실행해도 중복되지 않는다. |
-| `npm run db:generate` | `src/db/schema.ts`를 바꾼 뒤 마이그레이션 파일을 만든다. |
+| `npm run admin:grant -- 이메일` | 운영자 권한을 준다. `--revoke`로 거둔다. 감사 기록이 남는다. |
+| `npm run verifications:cleanup` | 30일 지난 인증 신청 만료, 기간제 자격 만료, 남은 파일 삭제. 서버에서 매일 실행한다. |
+| `npm run db:generate` | `src/db/*schema.ts`를 바꾼 뒤 마이그레이션 파일을 만든다. |
 | `npm run typecheck` · `npm run lint` | 타입 검사와 린트 |
 | `npm test` | 단위 테스트와 테스트 DB 통합 테스트(Vitest) |
 | `npm run test:e2e` | 테스트 DB 준비 → 빌드 → 화면 테스트(Playwright, 데스크톱과 360px 모바일) |
 
 이 저장소는 Next.js 16을 쓴다. 이전 버전과 다른 점이 많으므로 코드를 고치기 전에 `node_modules/next/dist/docs/`의 해당 문서를 읽는다([AGENTS.md](AGENTS.md)).
+
+**OneDrive 안에서 작업할 때:** OneDrive가 `.next` 폴더를 동기화 항목으로 바꿔 빌드가 `EPERM`으로 실패할 수 있다. `npm run build`는 시작 전에 `.next`를 지우도록 해 두었다(`scripts/clean-next.mjs`). 개발 서버(`npm run dev`)와 빌드를 동시에 돌리지 않는다.

@@ -197,11 +197,10 @@ test.describe("AC-12 접근성", () => {
 
   test("키보드 Tab만으로 검색하고 결과에서 프로필로 간다", async ({ page }) => {
     await page.goto("/");
-    // 본문 건너뛰기 → 로고 → 학교 찾기 메뉴 → 학교명 입력
+    // 첫 Tab은 본문 건너뛰기. 그 링크로 메뉴를 건너뛰면 다음 Tab이 학교명 입력이다.
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "본문으로 건너뛰기" })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await expect(page.getByLabel("학교명")).toBeFocused();
     await page.keyboard.type("다솜");

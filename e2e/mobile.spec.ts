@@ -5,7 +5,7 @@ async function hasHorizontalScroll(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 }
 
-for (const path of ["/", "/schools", "/schools?q=%EC%97%86%EC%9D%8C", "/about"]) {
+for (const path of ["/", "/schools", "/schools?q=%EC%97%86%EC%9D%8C", "/about", "/signup", "/login"]) {
   test(`AC-12 360px에서 가로 스크롤이 없다: ${path}`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
@@ -30,4 +30,13 @@ test("모바일에서 검색 폼은 세로로 쌓이고 검색 버튼은 가로 
   expect(button!.y).toBeGreaterThan(region!.y);
   expect(button!.height).toBeGreaterThanOrEqual(44);
   expect(button!.width).toBeGreaterThan(300);
+});
+
+test("AC-12 360px 교원 인증 화면(로그인 상태)에서 가로 스크롤이 없다", async ({ page, request }) => {
+  const { createMember, loginAs } = await import("./helpers");
+  const m = await createMember(request);
+  await loginAs(page, m.email);
+  await page.goto("/verify");
+  await expect(page.getByRole("button", { name: "인증 신청하기" })).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
 });

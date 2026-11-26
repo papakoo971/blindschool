@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
-import { BROKEN_DB_BASE_URL } from "./e2e/constants";
+import { BASE_URL, BROKEN_DB_BASE_URL, E2E_STORAGE_DIR } from "./e2e/constants";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -11,15 +11,24 @@ if (!testDbUrl) throw new Error("TEST_DATABASE_URL이 없습니다. .env.local�
 // 서버 두 개를 띄운다.
 // - 3100: 테스트 DB에 연결한 정상 서버
 // - 3101: 일부러 닿지 않는 DB 주소를 준 서버. 조회 실패 화면(AC-7)을 확인한다.
+// 두 서버 모두 운영 빌드이므로, 테스트에서만 자동 가입 방지 없이 뜨도록 ALLOW_NO_CAPTCHA를 준다.
+const serverEnv = {
+  ALLOW_NO_CAPTCHA: "1",
+  MAIL_TRANSPORT: "dev",
+  STORAGE_DIR: E2E_STORAGE_DIR,
+  TURNSTILE_SITE_KEY: "",
+  TURNSTILE_SECRET_KEY: "",
+};
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://127.0.0.1:3100",
+    baseURL: BASE_URL,
     locale: "ko-KR",
     trace: "retain-on-failure",
   },
@@ -34,9 +43,9 @@ export default defineConfig({
   webServer: [
     {
       command: "npx next start -p 3100 -H 127.0.0.1",
-      url: "http://127.0.0.1:3100",
+      url: BASE_URL,
       reuseExistingServer: false,
-      env: { DATABASE_URL: testDbUrl },
+      env: { ...serverEnv, DATABASE_URL: testDbUrl, BETTER_AUTH_URL: BASE_URL },
       timeout: 60_000,
     },
     {
@@ -44,7 +53,11 @@ export default defineConfig({
       url: BROKEN_DB_BASE_URL,
       reuseExistingServer: false,
       // 5 포트에는 아무것도 없으므로 연결이 곧바로 거부된다.
-      env: { DATABASE_URL: "postgresql://nobody:nothing@127.0.0.1:5/none" },
+      env: {
+        ...serverEnv,
+        DATABASE_URL: "postgresql://nobody:nothing@127.0.0.1:5/none",
+        BETTER_AUTH_URL: BROKEN_DB_BASE_URL,
+      },
       timeout: 60_000,
     },
   ],

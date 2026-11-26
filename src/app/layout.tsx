@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import { AccountMenu, AccountMenuFallback } from "@/components/account-menu";
 import "./globals.css";
 import { FOOTER_LINKS, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
@@ -25,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               {SITE_NAME}
             </Link>
             <nav aria-label="주 메뉴">
-              <ul className="flex items-center gap-1">
+              <ul className="flex flex-wrap items-center justify-end gap-x-1 text-sm sm:text-base">
                 <li>
                   <Link
                     href="/schools"
@@ -34,6 +36,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     학교 찾기
                   </Link>
                 </li>
+                <Suspense fallback={<AccountMenuFallback />}>
+                  <AccountMenu />
+                </Suspense>
               </ul>
             </nav>
           </div>

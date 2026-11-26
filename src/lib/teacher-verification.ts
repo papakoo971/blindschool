@@ -15,6 +15,7 @@ import {
   type Region,
 } from "@/db/tables";
 import { resolveTeacherStatus, todayInKorea, type TeacherStatus } from "@/lib/account-rules";
+import { CLAIMED_POSITION_OPTIONS } from "@/lib/teacher-verification-rules";
 import {
   checkPdf,
   deleteVerificationFile,
@@ -26,14 +27,7 @@ export type Db = NodePgDatabase<typeof schema>;
 
 export const PENDING_EXPIRY_DAYS = 30;
 
-export const CLAIMED_POSITIONS: readonly { value: ClaimedPosition; label: string }[] = [
-  { value: "teacher", label: "교사" },
-  { value: "fixed_term_teacher", label: "기간제 교사" },
-  { value: "senior_teacher", label: "수석교사" },
-  { value: "vice_principal", label: "교감" },
-  { value: "principal", label: "교장" },
-  { value: "supervisor", label: "장학사" },
-];
+export const CLAIMED_POSITIONS = CLAIMED_POSITION_OPTIONS;
 
 export const POSITION_CATEGORIES: readonly { value: PositionCategory; label: string }[] = [
   { value: "teacher", label: "교사" },

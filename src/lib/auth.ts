@@ -18,9 +18,11 @@ function requireEnv(name: string): string {
 }
 
 const isProduction = process.env.NODE_ENV === "production";
+const isBuild = process.env.NEXT_PHASE === "phase-production-build";
 const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
-// 운영 배포에서 자동 가입 방지를 빠뜨리지 않도록 막는다. E2E는 ALLOW_NO_CAPTCHA=1로 끈다.
-if (isProduction && !turnstileSecret && process.env.ALLOW_NO_CAPTCHA !== "1") {
+// 운영 서버에서 자동 가입 방지를 빠뜨리지 않도록 막는다(빌드 단계는 제외).
+// 로컬 E2E처럼 운영 빌드를 시험할 때만 ALLOW_NO_CAPTCHA=1로 끈다.
+if (isProduction && !isBuild && !turnstileSecret && process.env.ALLOW_NO_CAPTCHA !== "1") {
   throw new Error("운영 환경에는 TURNSTILE_SECRET_KEY가 필요합니다.");
 }
 
@@ -131,6 +133,13 @@ export const auth = betterAuth({
         }
         // 다듬은 별칭으로 저장한다.
         ctx.body.name = check.alias;
+        return;
+      }
+      if (ctx.path === "/verify-email" && ctx.query) {
+        // 이메일 확인을 마치면 다음 할 일인 교원 인증 화면으로 보낸다.
+        // (확인 전 로그인 시도로 다시 보낸 메일은 이동 주소가 기본값 "/"다.)
+        const target = ctx.query.callbackURL;
+        if (!target || target === "/") ctx.query.callbackURL = "/verify";
         return;
       }
       if (ctx.path === "/update-user") {
