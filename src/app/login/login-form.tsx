@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 import { Notice, SubmitButton, TextField } from "@/components/form-parts";
 import { Turnstile, captchaHeaders } from "@/components/turnstile";
@@ -14,7 +13,6 @@ export function LoginForm({
   passwordReset: boolean;
   turnstileSiteKey?: string;
 }) {
-  const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -44,8 +42,8 @@ export function LoginForm({
       setError(authErrorMessage(error));
       return;
     }
-    router.replace(next);
-    router.refresh();
+    // 로그인하면 계정 메뉴·권한이 모두 바뀌므로 페이지를 새로 불러온다.
+    window.location.assign(next);
   }
 
   return (

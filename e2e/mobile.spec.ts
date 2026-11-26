@@ -23,7 +23,7 @@ test("AC-12 360px 학교 프로필에서 가로 스크롤이 없다", async ({ p
 test("모바일에서 검색 폼은 세로로 쌓이고 검색 버튼은 가로 전체, 높이 44px 이상이다", async ({ page }) => {
   await page.goto("/");
   const input = await page.getByLabel("학교명").boundingBox();
-  const region = await page.getByLabel("지역").boundingBox();
+  const region = await page.getByLabel("지역", { exact: true }).boundingBox();
   const button = await page.getByRole("button", { name: "학교 검색" }).boundingBox();
   expect(input && region && button).toBeTruthy();
   expect(region!.y).toBeGreaterThan(input!.y);
@@ -39,4 +39,15 @@ test("AC-12 360px 교원 인증 화면(로그인 상태)에서 가로 스크롤�
   await page.goto("/verify");
   await expect(page.getByRole("button", { name: "인증 신청하기" })).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+test("AC-12 360px 게시판·글쓰기에서 가로 스크롤이 없다", async ({ page, request }) => {
+  const { createVerifiedMember, loginAs } = await import("./helpers");
+  const m = await createVerifiedMember(request);
+  await loginAs(page, m.email);
+  for (const path of ["/community", "/community/new"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1")).toBeVisible();
+    expect(await hasHorizontalScroll(page)).toBe(false);
+  }
 });

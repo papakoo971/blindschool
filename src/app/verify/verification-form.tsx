@@ -101,7 +101,7 @@ export function VerificationForm() {
           주민등록번호 뒷자리를 가렸어요. (필수)
         </CheckboxField>
       </fieldset>
-      <SubmitButton pending={pending} pendingLabel="보내는 중…" className="w-full md:w-auto">
+      <SubmitButton pending={pending} pendingLabel="보내는 중…" className="w-full md:w-auto md:justify-self-start">
         인증 신청하기
       </SubmitButton>
     </form>

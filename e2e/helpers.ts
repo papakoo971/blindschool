@@ -64,7 +64,15 @@ export async function latestMailTo(to: string, timeoutMs = 5000): Promise<{ subj
     if (existsSync(dir)) {
       const mails = readdirSync(dir)
         .sort()
-        .map((f) => JSON.parse(readFileSync(path.join(dir, f), "utf8")) as { to: string; subject: string; text: string })
+        .filter((f) => f.endsWith(".json"))
+        .flatMap((f) => {
+          // 서버가 아직 쓰는 중인 파일은 건너뛰고 다음에 다시 읽는다.
+          try {
+            return [JSON.parse(readFileSync(path.join(dir, f), "utf8")) as { to: string; subject: string; text: string }];
+          } catch {
+            return [];
+          }
+        })
         .filter((m) => m.to === to);
       if (mails.length > 0) return mails.at(-1)!;
     }
@@ -121,4 +129,15 @@ export async function submitVerification(page: Page, position = "교사", file?:
 export function verificationFiles(): string[] {
   const dir = path.join(E2E_STORAGE_DIR, "verification");
   return existsSync(dir) ? readdirSync(dir) : [];
+}
+
+/** 교원 인증까지 마친 회원(게시판을 쓸 수 있음). */
+export async function createVerifiedMember(request: APIRequestContext, region = "gumi") {
+  const m = await createMember(request, { alias: uniqueAlias("교원") });
+  await sql(
+    `insert into teacher_credentials (user_id, status, position_category, region, verified_at)
+     values ($1, 'approved', 'teacher', $2, now())`,
+    [m.id, region],
+  );
+  return m;
 }

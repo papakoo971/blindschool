@@ -22,8 +22,8 @@ test.describe("홈 검색", () => {
 
   test("AC-2 지역·학교급만 골라 검색하면 그 조건의 학교만 나온다", async ({ page }) => {
     await page.goto("/");
-    await page.getByLabel("지역").selectOption({ label: "김천시" });
-    await page.getByLabel("학교급").selectOption({ label: "중학교" });
+    await page.getByLabel("지역", { exact: true }).selectOption({ label: "김천시" });
+    await page.getByLabel("학교급", { exact: true }).selectOption({ label: "중학교" });
     await page.getByRole("button", { name: "학교 검색" }).click();
     await expect(page.getByRole("heading", { name: /검색 결과/ })).toContainText("3곳");
     const texts = await resultLinks(page).allInnerTexts();
@@ -56,13 +56,13 @@ test.describe("검색 결과", () => {
     await page.goBack();
     await expect(page).toHaveURL(/q=%EC%A4%91/);
     await expect(page.getByLabel("학교명")).toHaveValue("중");
-    await expect(page.getByLabel("지역")).toHaveValue("gyeongsan");
+    await expect(page.getByLabel("지역", { exact: true })).toHaveValue("gyeongsan");
   });
 
   test("AC-4 결과 주소를 새로 열어도 같은 조건이 채워진다", async ({ page }) => {
     await page.goto("/schools?q=%EB%88%84%EB%A6%AC&level=high&page=1");
     await expect(page.getByLabel("학교명")).toHaveValue("누리");
-    await expect(page.getByLabel("학교급")).toHaveValue("high");
+    await expect(page.getByLabel("학교급", { exact: true })).toHaveValue("high");
     await expect(resultLinks(page)).toHaveCount(1);
     await expect(resultLinks(page).first()).toContainText("누리고등학교");
   });
@@ -111,7 +111,7 @@ test("AC-7 DB에 닿지 않으면 실패 안내와 다시 시도가 보이고 �
     "/schools?q=%ED%95%9C%EB%B9%9B&region=gumi",
   );
   await expect(page.getByLabel("학교명")).toHaveValue("한빛");
-  await expect(page.getByLabel("지역")).toHaveValue("gumi");
+  await expect(page.getByLabel("지역", { exact: true })).toHaveValue("gumi");
 });
 
 test.describe("학교 프로필", () => {

@@ -36,6 +36,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     학교 찾기
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    href="/community"
+                    className="inline-flex min-h-11 items-center rounded-md px-3 hover:bg-accent"
+                  >
+                    게시판
+                  </Link>
+                </li>
                 <Suspense fallback={<AccountMenuFallback />}>
                   <AccountMenu />
                 </Suspense>

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { storageDir } from "@/lib/storage";
 
@@ -17,11 +17,10 @@ export async function sendMail(mail: Mail): Promise<void> {
     const dir = path.join(storageDir(), "dev-mail");
     await mkdir(dir, { recursive: true });
     const name = `${Date.now()}-${randomBytes(4).toString("hex")}.json`;
-    await writeFile(
-      path.join(dir, name),
-      JSON.stringify({ ...mail, sentAt: new Date().toISOString() }, null, 2),
-      "utf8",
-    );
+    // 임시 이름으로 다 쓴 뒤 바꿔, 읽는 쪽이 반쯤 쓰인 파일을 보지 않게 한다.
+    const tmp = path.join(dir, `${name}.tmp`);
+    await writeFile(tmp, JSON.stringify({ ...mail, sentAt: new Date().toISOString() }, null, 2), "utf8");
+    await rename(tmp, path.join(dir, name));
     // 받는 사람과 제목만 남긴다. 본문의 링크는 파일에서 본다.
     console.info(`[개발 메일함] ${mail.to} · ${mail.subject} → storage/dev-mail/${name}`);
     return;

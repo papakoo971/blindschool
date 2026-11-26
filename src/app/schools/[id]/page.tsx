@@ -98,6 +98,22 @@ async function SchoolProfile({ params }: { params: PageProps<"/schools/[id]">["p
         자료 출처: {school.source}
         {school.sourceUpdatedOn && <> · 기준일 {formatDate(school.sourceUpdatedOn)}</>}
       </p>
+
+      <section aria-labelledby="ask-heading" className="mt-8 rounded-xl bg-muted p-4 md:p-6">
+        <h2 id="ask-heading" className="text-lg font-semibold">
+          이 지역 교원에게 묻고 싶은 게 있나요?
+        </h2>
+        <p className="mt-1 text-muted-foreground">
+          {regionLabel(school.region)} · {levelLabel(school.level)} 대상으로 질문을 올릴 수 있어요. 교원 인증이 필요해요.
+          질문에는 이 학교 이름이 저장되지 않아요.
+        </p>
+        <Link
+          href={`/community/new?${new URLSearchParams({ region: school.region, level: school.level })}`}
+          className="mt-4 inline-flex h-11 items-center rounded-lg bg-primary px-5 font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          이 지역 교원에게 질문하기
+        </Link>
+      </section>
     </article>
   );
 }
