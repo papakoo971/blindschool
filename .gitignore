@@ -35,3 +35,7 @@ npm-debug.log*
 
 # 재직증명서 파일, 개발 메일함 등 로컬 저장소
 /storage/
+
+# 연습용 재직증명서(npm run sample:certificate)
+/sample-certificate*.pdf
+*.sample.pdf

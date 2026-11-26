@@ -17,7 +17,8 @@
     "test:e2e": "npm run db:migrate -- --test && npm run schools:seed -- --test && npm run build && playwright test",
     "admin:grant": "tsx scripts/admin-grant.ts",
     "verifications:cleanup": "tsx scripts/verifications-cleanup.ts",
-    "prebuild": "node scripts/clean-next.mjs"
+    "prebuild": "node scripts/clean-next.mjs",
+    "sample:certificate": "tsx scripts/sample-certificate.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

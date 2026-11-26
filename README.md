@@ -68,6 +68,14 @@ npm run dev                     # http://localhost:3000
 | `npm test` | 단위 테스트와 테스트 DB 통합 테스트(Vitest) |
 | `npm run test:e2e` | 테스트 DB 준비 → 빌드 → 화면 테스트(Playwright, 데스크톱과 360px 모바일) |
 
+### 운영 서버(Docker Compose)
+
+운영 노트북에서는 `Dockerfile`·`compose.yaml`로 앱(Next.js)과 DB(PostgreSQL 16)를 컨테이너로 실행한다. 설정 예시는 `.env.compose.example`이고, 실제 값은 저장소 밖에 둔다. 절차는 [사용자가 단계별로 할일](docs/사용자가%20단계별로%20할일.md)을 따른다.
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `npm run sample:certificate` | 연습용 가짜 재직증명서 PDF를 만든다(자동 심사 통과용). `-- --fixed-term`, `-- --position 교감`, `-- --show-rrn`(자동 반려 확인) |
+
 이 저장소는 Next.js 16을 쓴다. 이전 버전과 다른 점이 많으므로 코드를 고치기 전에 `node_modules/next/dist/docs/`의 해당 문서를 읽는다([AGENTS.md](AGENTS.md)).
 
 **OneDrive 안에서 작업할 때:** OneDrive가 `.next` 폴더를 동기화 항목으로 바꿔 빌드가 `EPERM`으로 실패할 수 있다. `npm run build`는 시작 전에 `.next`를 지우도록 해 두었다(`scripts/clean-next.mjs`). 개발 서버(`npm run dev`)와 빌드를 동시에 돌리지 않는다.

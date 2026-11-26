@@ -1,16 +1,18 @@
 ﻿# 블라인드 스쿨 기술 스택과 운영 계획
 
-**블라인드 스쿨은 MSI Modern 14 C7M-051XKR 한 대에서 자체 운영한다.** 노트북에는 Next.js·TypeScript 웹 앱, PostgreSQL, Better Auth, 학교 데이터 갱신 작업, 메일 발송 구성 요소, `cloudflared`를 설치한다. 방문자는 Cloudflare Tunnel이 연결된 고정 HTTPS 주소로 접속한다. 한 지역에서 시작하는 [블라인드 스쿨 구현 계획](IMPLEMENTATION_PLAN.md)의 파일럿을 기준으로 한다.
+**블라인드 스쿨은 MSI Modern 14 C7M-051XKR 한 대에서 자체 운영한다.** 노트북의 Ubuntu에는 **Docker Engine·Compose와 `cloudflared`만 설치**하고, Next.js 웹 앱과 PostgreSQL은 Docker Compose 컨테이너로 실행한다(2026-11-26 결정, `compose.yaml`·`Dockerfile`). 학교 데이터 갱신·정리 작업은 앱 컨테이너 안에서 실행하고, 호스트의 `systemd` 타이머가 이를 부른다. 방문자는 Cloudflare Tunnel이 연결된 고정 HTTPS 주소로 접속한다. 한 지역에서 시작하는 [블라인드 스쿨 구현 계획](IMPLEMENTATION_PLAN.md)의 파일럿을 기준으로 한다.
 
-`사용자 → Cloudflare HTTPS → cloudflared → 노트북의 Next.js → 같은 노트북의 PostgreSQL`
+`사용자 → Cloudflare HTTPS → cloudflared(호스트) → 127.0.0.1:3000 → app 컨테이너(Next.js) → Compose 내부망 → db 컨테이너(PostgreSQL 16)`
+
+설치·운영 절차는 [사용자가 단계별로 할일](사용자가%20단계별로%20할일.md)을 따른다.
 
 ## 1. 기술 스택
 
 | 영역 | 기술 | 역할 |
 | --- | --- | --- |
-| 운영체제와 서비스 관리 | Ubuntu Server 24.04 LTS amd64 후보, `systemd` | 화면 없이 운영하는 구성을 기준으로 한다. 실제 설치 전에 기존 운영체제와 장비 호환성을 확인한다. 부팅 후 로그인하지 않아도 필수 프로세스가 시작되도록 한다. [Ubuntu Server 요구 사항](https://ubuntu.com/server/docs/reference/installation/system-requirements/) · [systemd 서비스 문서](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html) |
+| 운영체제와 서비스 관리 | Ubuntu Server 24.04 LTS amd64, Docker Engine·Compose 플러그인, `systemd` | 앱과 DB는 Compose의 `restart: unless-stopped`로, `cloudflared`와 예약 작업은 `systemd`로 부팅 시 시작한다. 화면 없이 운영하는 구성을 기준으로 한다. 실제 설치 전에 기존 운영체제와 장비 호환성을 확인한다. 부팅 후 로그인하지 않아도 필수 프로세스가 시작되도록 한다. [Ubuntu Server 요구 사항](https://ubuntu.com/server/docs/reference/installation/system-requirements/) · [systemd 서비스 문서](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html) |
 | 화면과 서버 | Next.js App Router, TypeScript, 지원 중인 Node.js LTS | 학교 검색, 게시판, 업무 문서, 운영 화면을 한 앱에서 제공한다. 배포용 빌드를 만들어 프로덕션 서버로 실행한다. [Next.js 자체 호스팅](https://nextjs.org/docs/app/guides/self-hosting) · [Node.js 릴리스](https://nodejs.org/en/about/previous-releases) |
-| 데이터와 검색 | 로컬 PostgreSQL, SQL 마이그레이션 | 학교, 회원과 세션, 승인 상태, 게시글·댓글·신고·알림, 업무 문서 버전과 근거를 저장한다. 지역·직위·학교급 필터와 학교명·업무명 검색을 제공한다. 한글 부분 검색은 실제 데이터로 확인하고 필요하면 `pg_trgm`을 검증한다. [PostgreSQL pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html) |
+| 데이터와 검색 | PostgreSQL 16(Compose `db` 컨테이너, 데이터는 `db-data` 볼륨), Drizzle SQL 마이그레이션 | 학교, 회원과 세션, 승인 상태, 게시글·댓글·신고·알림, 업무 문서 버전과 근거를 저장한다. 지역·직위·학교급 필터와 학교명·업무명 검색을 제공한다. 한글 부분 검색은 실제 데이터로 확인하고 필요하면 `pg_trgm`을 검증한다. [PostgreSQL pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html) |
 | 로그인과 권한 | Better Auth, Next.js 서버 권한 검사 | Better Auth와 PostgreSQL로 계정과 세션을 운영한다. 교원 자격 승인, 이용 제한, 게시판·운영 화면 접근 권한은 서비스에서 관리한다. [Better Auth PostgreSQL 연동](https://better-auth.com/docs/adapters/postgresql) · [이메일 인증](https://better-auth.com/docs/concepts/email) |
 | 인증 메일 | 외부 SMTP 릴레이(기본), 노트북의 Postfix는 릴레이로 넘기는 송신 구성 | 이메일 소유 확인과 계정 복구에 쓸 메일을 발송한다. 가정용 회선에서 직접 발송하면 차단되거나 스팸함으로 가기 쉬우므로 릴레이를 기본으로 한다. 직접 발송은 아래 조건을 모두 확인한 경우에만 검토한다. [Postfix 기본 설정](https://www.postfix.org/BASIC_CONFIGURATION_README.html) |
 | 남용 방지 | 앱 내부 요청 횟수 제한, Cloudflare Turnstile, Cloudflare 보안 규칙 | 로그인·회원가입·인증 메일 재발송·글쓰기·신고의 반복 요청을 계정별·IP별로 제한한다. 회원가입과 메일 재발송에는 자동 요청 확인을 붙인다. Cloudflare Tunnel 뒤에서는 접속 IP를 `CF-Connecting-IP` 헤더로 읽는다. [Better Auth 요청 제한](https://better-auth.com/docs/concepts/rate-limit) · [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) |
@@ -23,7 +25,7 @@
 MSI 공식 출고 사양은 **Ryzen 5 7530U(6코어·12스레드), 온보드 DDR4-3200 8GB, 512GB NVMe SSD 1개, FreeDOS**다. M.2 SSD 슬롯은 1개다. 내장 유선 LAN 포트는 공식 사양에 기재되어 있지 않다. 이 사양이면 학교 검색, 게시판, 업무 문서 중심의 소규모 파일럿을 한 대에서 시작할 수 있을 것으로 판단한다. 8GB 메모리를 기준으로 실제 부하를 측정하고, 로컬 AI 모델은 파일럿 기본 구성에 포함하지 않는다. [MSI 모델별 공식 사양표](https://storage-asset.msi.com/specSheet/kr/bnp/Modern%2014%20C7M-051XKR.pdf) · [AMD CPU 사양](https://www.amd.com/en/products/processors/laptop/ryzen/7000-series/amd-ryzen-5-7530u.html)
 
 1. **실제 장비를 확인한다.** 현재 운영체제, RAM, SSD 상태와 여유 공간을 확인한다. Ubuntu 설치를 선택하면 디스크 변경 전에 부팅과 네트워크를 시험한다. 무선 연결이 불안정하면 USB 유선 LAN 어댑터 연결을 검토한다. 운영 빌드와 DB를 띄우고 파일럿의 예상 동시 접속에서 응답 시간, 메모리, 발열을 측정해 실제 운영 범위를 정한다. [Ubuntu Server 요구 사항](https://ubuntu.com/server/docs/reference/installation/system-requirements/) · [Next.js 설치 요구 사항](https://nextjs.org/docs/app/getting-started/installation) · [Cloudflare Tunnel 시스템 요구 사항](https://developers.cloudflare.com/tunnel/platform/system-requirements/)
-2. **로컬 서비스를 시작한다.** PostgreSQL과 웹 앱은 루프백 주소에 바인딩한다. PostgreSQL, Next.js, Postfix, `cloudflared`와 예약 작업을 운영체제에 등록한다. 서비스별 권한과 비밀값을 분리하고, 앱에는 필요한 DB 권한만 준다. 마이그레이션 계정은 앱 실행 계정과 분리한다.
+2. **Compose로 서비스를 시작한다.** 앱 포트는 호스트 루프백(`127.0.0.1:3000`)에만 열고, PostgreSQL은 Compose 내부망에서만 접근한다. DB 계정은 마이그레이션용(`blindschool_migrator`, `migrate` 컨테이너)과 앱 실행용(`blindschool_app`, 데이터 읽기·쓰기만)으로 나눈다(`docker/postgres-init.sql`). 비밀값은 저장소 밖의 Compose 환경 파일(`~/blindschool-config/*.env`, 권한 600)에 둔다. 재직증명서 파일과 개발 메일함은 `app-storage` 볼륨에 저장한다.
 3. **Cloudflare Tunnel에 앱만 연결한다.** Cloudflare에 연결한 도메인의 서브도메인을 만들고, 서비스 주소를 `http://127.0.0.1:3000`으로 설정한다. DB와 관리 도구는 노트북 내부에 둔다. 방화벽이 외부 연결을 제한하는 경우 Cloudflare로 나가는 `7844` 연결을 확인한다. 임시 주소는 연결 시험에 사용할 수 있고, 실제 회원은 고정 주소로 초대한다. [공개 애플리케이션 설정](https://developers.cloudflare.com/tunnel/get-started/) · [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 4. **재부팅과 장애 복구를 시험한다.** 전원 연결 중 절전과 덮개 닫기 동작을 점검한다. 재부팅 후 로그인 없이 DB·앱·터널이 시작되는지 확인하고, 인터넷을 다시 연결한 뒤 휴대폰 데이터망에서도 같은 주소로 접속할 수 있는지 확인한다. 노트북 전원이나 가정 인터넷에 문제가 생기면 복구될 때까지 포털 접속이 중단된다.
 
@@ -52,7 +54,7 @@ MSI 공식 출고 사양은 **Ryzen 5 7530U(6코어·12스레드), 온보드 DDR
 
 ## 5. 설치와 파일럿 순서
 
-1. **로컬 구동.** 노트북에 런타임과 PostgreSQL을 설치하고 테스트 자료로 학교 검색과 권한을 검증한다. 예상 동시 접속에서 응답 시간, 메모리, 발열, 디스크 여유를 확인한다.
+1. **연습용 Compose 구동.** 노트북에 Docker를 설치하고 연습용 프로젝트(`blindschool-preview`)로 샘플 자료와 연습용 재직증명서(`npm run sample:certificate`)를 써서 학교 검색, 가입, 교원 인증, 권한을 검증한다. 예상 동시 접속에서 응답 시간, 메모리, 발열, 디스크 여유를 확인한다.
 2. **외부 접속.** 고정 도메인과 터널을 연결하고 휴대폰 데이터망에서 포털에 접속한다. 비회원은 학교 프로필을 볼 수 있고 게시판에 직접 접근할 때는 로그인이 필요한지 확인한다.
 3. **인증과 재시작.** 참여 기관의 메일 수신과 직위별 교원 승인 절차를 시험한다. 재부팅 후에도 같은 URL로 접속하고, 미인증 계정과 인증이 취소된 계정의 게시판 접근이 차단되는지 확인한다.
 4. **복구 후 모집.** 테스트 백업 복원을 완료한 뒤, 두 계정으로 질문·답변·댓글 알림과 신고 처리를 확인한다. 장비 가동, 도메인 연결, 인증 메일의 발송 경로와 참여 기관 수신이 확인되면 실제 교원을 초대한다.

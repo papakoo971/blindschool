@@ -24,8 +24,6 @@ services:
     image: ${COMPOSE_PROJECT_NAME}-app
     build:
       context: .
-      args:
-        TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?Set TURNSTILE_SITE_KEY in the Compose env file}
     restart: unless-stopped
     depends_on:
       db:
