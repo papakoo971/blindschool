@@ -1,4 +1,3 @@
-import "server-only";
 import { randomBytes } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -54,6 +53,20 @@ export function resetPasswordMail(to: string, url: string, siteName: string): Ma
       url,
       "",
       "요청한 적이 없다면 이 메일을 무시해 주세요. 비밀번호는 바뀌지 않아요.",
+    ].join("\n"),
+  };
+}
+
+export function expiryNoticeMail(to: string, expiresOn: string, siteName: string): Mail {
+  const [y, m, d] = expiresOn.split("-").map(Number);
+  return {
+    to,
+    subject: `[${siteName}] 교원 인증이 ${m}월 ${d}일에 끝나요`,
+    text: [
+      `교원 인증이 ${y}년 ${m}월 ${d}일까지예요. 그 뒤에는 지역 게시판을 볼 수 없어요.`,
+      "재계약했다면 새 재직증명서로 다시 인증해 주세요. 계정과 쓴 글은 그대로 남아요.",
+      "",
+      "교원 인증 화면에서 다시 신청할 수 있어요.",
     ].join("\n"),
   };
 }

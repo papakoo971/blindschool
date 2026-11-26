@@ -6,7 +6,7 @@
 // - 신청이 들어오면 자동 심사(certificate-screening)를 한다. 명백한 문제는 사람 없이 반려하고
 //   파일은 저장하지도 않는다. 승인은 언제나 운영자의 발급처 진위확인을 거친다.
 import { createHmac } from "node:crypto";
-import { and, desc, eq, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "@/db/tables";
 import {
@@ -17,7 +17,7 @@ import {
   type PositionCategory,
   type Region,
 } from "@/db/tables";
-import { resolveTeacherStatus, todayInKorea, type TeacherStatus } from "@/lib/account-rules";
+import { EXPIRY_NOTICE_DAYS, resolveTeacherStatus, todayInKorea, type TeacherStatus } from "@/lib/account-rules";
 import {
   categoryOf,
   findConfirmationNumber,
@@ -526,4 +526,39 @@ export async function sweepOrphanFiles(db: Db, listFiles: () => Promise<string[]
 function isUniqueViolation(error: unknown): boolean {
   const e = error as { code?: string; cause?: { code?: string } };
   return e?.code === "23505" || e?.cause?.code === "23505";
+}
+
+/**
+ * 만료 14일 전 안내 메일(F-13). 정리 작업이 매일 부르고, 회원마다 한 번만 보낸다.
+ * 보내는 함수는 인자로 받는다(스크립트는 sendMail, 테스트는 가짜).
+ */
+export async function sendExpiryNotices(
+  db: Db,
+  send: (to: string, expiresOn: string) => Promise<void>,
+  today = todayInKorea(),
+): Promise<number> {
+  const until = new Date(Date.parse(`${today}T00:00:00Z`) + EXPIRY_NOTICE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const due = await db
+    .select({ userId: teacherCredentials.userId, expiresOn: teacherCredentials.expiresOn, email: schema.user.email })
+    .from(teacherCredentials)
+    .innerJoin(schema.user, eq(schema.user.id, teacherCredentials.userId))
+    .where(
+      and(
+        eq(teacherCredentials.status, "approved"),
+        isNull(teacherCredentials.expiryNoticeSentAt),
+        gte(teacherCredentials.expiresOn, today),
+        lte(teacherCredentials.expiresOn, until),
+      ),
+    );
+  let sent = 0;
+  for (const d of due) {
+    if (!d.expiresOn) continue;
+    await send(d.email, d.expiresOn);
+    await db
+      .update(teacherCredentials)
+      .set({ expiryNoticeSentAt: new Date() })
+      .where(eq(teacherCredentials.userId, d.userId));
+    sent++;
+  }
+  return sent;
 }

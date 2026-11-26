@@ -93,6 +93,8 @@ export const teacherCredentials = pgTable("teacher_credentials", {
   // 이 날짜가 지나면 만료. 정규 교원은 null(정기 재인증 정책은 D8에서 정함).
   expiresOn: date("expires_on"),
   verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull(),
+  // 만료 14일 전 안내 메일을 보낸 시각(한 번만 보낸다).
+  expiryNoticeSentAt: timestamp("expiry_notice_sent_at", { withTimezone: true }),
   requestId: integer("request_id").references(() => teacherVerificationRequests.id, {
     onDelete: "set null",
   }),

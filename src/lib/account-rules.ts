@@ -75,3 +75,21 @@ export function resolveTeacherStatus(input: {
   if (latestRequestStatus === "rejected") return "rejected";
   return "none";
 }
+
+export const EXPIRY_NOTICE_DAYS = 14;
+
+/** 만료일까지 남은 날 수(만료일 당일 0). 만료일이 없으면 null. */
+export function daysUntil(expiresOn: string | null, today: string): number | null {
+  if (!expiresOn) return null;
+  return Math.round((Date.parse(`${expiresOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+}
+
+/** 인증이 유효하고 만료까지 14일 이하로 남았으면 남은 날 수, 아니면 null. */
+export function expiringSoon(
+  credential: { status: string; expiresOn: string | null } | null,
+  today: string,
+): number | null {
+  if (!credential || credential.status !== "approved") return null;
+  const d = daysUntil(credential.expiresOn, today);
+  return d !== null && d >= 0 && d <= EXPIRY_NOTICE_DAYS ? d : null;
+}
