@@ -3,12 +3,35 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { Client } from "pg";
+import { todayInKorea } from "../src/lib/account-rules";
+import { makeCertificatePdf, type CertificateFields } from "../src/lib/test-fixtures/certificate-pdf";
 import { BASE_URL, E2E_EMAIL_DOMAIN, E2E_STORAGE_DIR } from "./constants";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 export const PASSWORD = "e2e-password-123";
-export const PDF = Buffer.from("%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n", "latin1");
+let certSeq = 0;
+/**
+ * 자동 심사를 통과하는 가짜 재직증명서. 신청마다 문서확인번호가 달라 '다른 계정이 쓴 문서'로 걸리지 않는다.
+ * 테스트 DB의 샘플 학교 '다솜중학교'(김천시)를 소속으로 쓴다.
+ */
+export async function certificate(fields: CertificateFields = {}): Promise<Buffer> {
+  certSeq++;
+  const n = `${process.pid}${Date.now()}${certSeq}`.slice(-12);
+  const [y, m, d] = todayInKorea().split("-").map(Number);
+  return makeCertificatePdf({
+    school: "다솜중학교",
+    issuedOn: `${y}년 ${m}월 ${d}일`,
+    confirmationNumber: `${n.slice(0, 4)}-${n.slice(4, 8)}-${n.slice(8, 12)}-0001`,
+    ...fields,
+  });
+}
+
+/** 기간제 재직 기간(다음 해 2월 말까지) */
+export function fixedTermPeriod() {
+  const y = Number(todayInKorea().slice(0, 4));
+  return { position: "교사(기간제)", period: `${y}. 3. 1. ~ ${y + 1}. 2. 28.`, end: `${y + 1}-02-28` };
+}
 
 export function uniqueEmail(prefix: string) {
   return `${prefix}-${Date.now()}-${randomBytes(3).toString("hex")}@${E2E_EMAIL_DOMAIN}`;
@@ -85,7 +108,8 @@ export async function loginAs(page: Page, email: string) {
 }
 
 /** /verify 화면에서 재직증명서를 낸다. */
-export async function submitVerification(page: Page, position = "교사", file: Buffer = PDF) {
+export async function submitVerification(page: Page, position = "교사", file?: Buffer) {
+  file ??= await certificate();
   await page.goto("/verify");
   await page.getByLabel("직위").selectOption({ label: position });
   await page.getByLabel(/재직증명서 \(PDF/).setInputFiles({ name: "certificate.pdf", mimeType: "application/pdf", buffer: file });

@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 import { BASE_URL } from "./constants";
 import {
   PASSWORD,
+  certificate,
+  fixedTermPeriod,
   createMember,
   fakeIp,
   latestMailTo,
@@ -159,7 +161,8 @@ test.describe("교원 인증 신청", () => {
     await expect(page.locator("main").getByRole("alert")).toContainText("PDF 파일만 낼 수 있어요.");
     expect((await sql(`select 1 from teacher_verification_requests where user_id = $1`, [m.id])).length).toBe(0);
 
-    await submitVerification(page, "기간제 교사");
+    const ft = fixedTermPeriod();
+    await submitVerification(page, "기간제 교사", await certificate({ position: ft.position, period: ft.period }));
     await expect(page.getByText("운영자가 재직증명서를 확인하고 있어요")).toBeVisible();
     await expect(page.getByText("검토 중", { exact: true })).toBeVisible();
     const [pending] = await sql<{ file_key: string }>(
@@ -173,6 +176,19 @@ test.describe("교원 인증 신청", () => {
     await expect(page.getByText("인증 전", { exact: true })).toBeVisible();
     expect(verificationFiles()).not.toContain(pending.file_key);
   });
+});
+
+test("주민등록번호 뒷자리가 보이는 문서는 바로 반려 사유가 보이고 파일은 남지 않는다", async ({ page, request }) => {
+  const m = await createMember(request);
+  await loginAs(page, m.email);
+  await submitVerification(page, "교사", await certificate({ rrn: "800101-1234567" }));
+  await expect(page.getByText("신청이 반려되었어요")).toBeVisible();
+  await expect(page.getByText(/사유: 주민등록번호 뒷자리가 보여요/)).toBeVisible();
+  const [row] = await sql<{ file_key: string | null; status: string }>(
+    `select file_key, status from teacher_verification_requests where user_id = $1`,
+    [m.id],
+  );
+  expect(row).toEqual({ file_key: null, status: "rejected" });
 });
 
 test.describe("운영자 검토", () => {
@@ -200,7 +216,8 @@ test.describe("운영자 검토", () => {
 
     const memberPage = await (await browser.newContext({ baseURL: BASE_URL })).newPage();
     await loginAs(memberPage, member.email);
-    await submitVerification(memberPage, "기간제 교사");
+    const ft = fixedTermPeriod();
+    await submitVerification(memberPage, "기간제 교사", await certificate({ position: ft.position, period: ft.period }));
     await expect(memberPage.getByText("검토 중", { exact: true })).toBeVisible();
     const [req] = await sql<{ id: number; file_key: string }>(
       `select id, file_key from teacher_verification_requests where user_id = $1 and status = 'pending'`,
@@ -227,12 +244,15 @@ test.describe("운영자 검토", () => {
     );
     expect(viewed.length).toBe(1);
 
-    // 기간제인데 종료일 없이 승인하면 막힌다.
-    await adminPage.getByLabel("소속 지역").selectOption({ label: "김천시" });
+    // 자동 심사가 지역·기간제·종료일을 채워 둔다.
+    await expect(adminPage.getByText("자동 심사 통과 — 발급처 진위확인만 하면 돼요")).toBeVisible();
+    await expect(adminPage.getByLabel("소속 지역")).toHaveValue("gimcheon");
     await expect(adminPage.getByLabel("기간제 교원")).toBeChecked();
+    await expect(adminPage.getByLabel("재직 기간 종료일")).toHaveValue(ft.end);
+    // 진위확인 체크 없이 승인하면 막힌다.
     await adminPage.getByRole("button", { name: "승인하고 파일 지우기" }).click();
-    await expect(adminPage).toHaveURL(new RegExp(`/admin/verifications/${req.id}$`));
-    await adminPage.getByLabel("재직 기간 종료일").fill("2099-02-28");
+    await expect(adminPage.locator("main").getByRole("alert")).toContainText("발급처 진위확인을 마치고");
+    await adminPage.getByLabel(/발급처에서 진위를 확인했고/).check();
     await adminPage.getByRole("button", { name: "승인하고 파일 지우기" }).click();
     await expect(adminPage).toHaveURL(/\/admin\/verifications$/);
     await expect(adminPage.getByRole("heading", { name: "교원 인증 검토" })).toBeVisible();
@@ -251,7 +271,13 @@ test.describe("운영자 검토", () => {
 
     await memberPage.reload();
     await expect(memberPage.getByText("교원 인증을 마쳤어요")).toBeVisible();
-    await expect(memberPage.getByText(/교사 · 김천시 · 2099년 2월 28일까지/)).toBeVisible();
+    const [ey, em, ed] = ft.end.split("-").map(Number);
+    await expect(memberPage.getByText(`교사 · 김천시 · ${ey}년 ${em}월 ${ed}일까지`)).toBeVisible();
+    const approvedLog = await sql<{ reason: string }>(
+      `select reason from admin_audit_log where action = 'verification.approved' and target_id = $1`,
+      [String(req.id)],
+    );
+    expect(approvedLog[0].reason).toBe("진위확인: 정부24 문서확인번호 조회");
     await memberPage.close();
     await adminPage.close();
   });
@@ -261,7 +287,8 @@ test.describe("운영자 검토", () => {
     const admin = await createMember(request, { role: "admin" });
     const memberPage = await (await browser.newContext({ baseURL: BASE_URL })).newPage();
     await loginAs(memberPage, member.email);
-    await submitVerification(memberPage, "교감");
+    await submitVerification(memberPage, "교감", await certificate({ position: "교감" }));
+    await expect(memberPage.getByText("검토 중", { exact: true })).toBeVisible();
     const [req] = await sql<{ id: number }>(
       `select id from teacher_verification_requests where user_id = $1 and status = 'pending'`,
       [member.id],

@@ -24,11 +24,17 @@ function formatDateTime(d: Date) {
 async function PendingList() {
   await requireAdmin();
   const rows = await listPendingRequests(db);
+  // 진위확인만 남은 신청을 먼저, 그다음 오래된 순서.
+  const sorted = [...rows].sort((a, b) => {
+    const ra = a.screening?.outcome === "ready" ? 0 : 1;
+    const rb = b.screening?.outcome === "ready" ? 0 : 1;
+    return ra - rb || a.submittedAt.getTime() - b.submittedAt.getTime();
+  });
   return (
     <>
       <h1 className="text-[30px] font-bold leading-tight">교원 인증 검토</h1>
       <p className="mt-2 text-muted-foreground">
-        검토 화면에는 별칭을 보이지 않아요. 결정하면 파일은 바로 지워져요.
+        자동 심사를 통과한 신청은 발급처 진위확인만 하면 돼요. 결정하면 파일은 바로 지워져요.
       </p>
       <h2 className="mt-8 text-lg font-semibold">
         검토 대기 <span className="text-muted-foreground">{rows.length}건</span>
@@ -37,21 +43,33 @@ async function PendingList() {
         <p className="mt-4 rounded-xl border p-6 text-center text-muted-foreground">기다리는 신청이 없어요.</p>
       ) : (
         <ul aria-label="검토 대기 목록" className="mt-4 divide-y border-y">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <Link
-                href={`/admin/verifications/${r.id}`}
-                className="flex min-h-14 flex-col justify-center gap-1 px-2 py-3 hover:bg-accent sm:flex-row sm:items-center sm:justify-between"
-              >
-                <span className="font-medium">
-                  #{r.id} · {claimedPositionLabel(r.claimedPosition)}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {r.email} · {formatDateTime(r.submittedAt)}
-                </span>
-              </Link>
-            </li>
-          ))}
+          {sorted.map((r) => {
+            const ready = r.screening?.outcome === "ready";
+            return (
+              <li key={r.id}>
+                <Link
+                  href={`/admin/verifications/${r.id}`}
+                  className="flex min-h-14 flex-col justify-center gap-1 px-2 py-3 hover:bg-accent sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span className="flex flex-wrap items-center gap-2 font-medium">
+                    #{r.id} · {claimedPositionLabel(r.claimedPosition)}
+                    <span
+                      className={
+                        ready
+                          ? "rounded-full bg-success-bg px-2 py-0.5 text-xs text-success"
+                          : "rounded-full bg-warning-bg px-2 py-0.5 text-xs text-warning"
+                      }
+                    >
+                      {ready ? "진위확인만 남음" : `확인 필요 ${r.screening?.flags.length ?? 0}건`}
+                    </span>
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    {r.email} · {formatDateTime(r.submittedAt)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

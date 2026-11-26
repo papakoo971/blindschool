@@ -3,7 +3,10 @@
 // - 검토 중 신청은 회원당 하나.
 // - 승인·반려·만료가 나면 파일을 지우고 file_key를 비운다. 실명·학교명은 저장하지 않는다.
 // - 운영자 조치와 파일 열람은 admin_audit_log에 남긴다.
-import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
+// - 신청이 들어오면 자동 심사(certificate-screening)를 한다. 명백한 문제는 사람 없이 반려하고
+//   파일은 저장하지도 않는다. 승인은 언제나 운영자의 발급처 진위확인을 거친다.
+import { createHmac } from "node:crypto";
+import { and, desc, eq, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "@/db/tables";
 import {
@@ -15,6 +18,14 @@ import {
   type Region,
 } from "@/db/tables";
 import { resolveTeacherStatus, todayInKorea, type TeacherStatus } from "@/lib/account-rules";
+import {
+  categoryOf,
+  findConfirmationNumber,
+  screenCertificate,
+  type ScreeningResult,
+  type SchoolCandidate,
+} from "@/lib/certificate-screening";
+import { extractPdfFacts, type PdfFacts } from "@/lib/pdf-facts";
 import { CLAIMED_POSITION_OPTIONS } from "@/lib/teacher-verification-rules";
 import {
   checkPdf,
@@ -37,6 +48,7 @@ export const POSITION_CATEGORIES: readonly { value: PositionCategory; label: str
 ];
 
 export const REJECT_REASONS = [
+  "발급처 진위확인이 되지 않아요",
   "주민등록번호 뒷자리가 보여요",
   "문서 내용을 확인할 수 없어요",
   "재직증명서가 아니에요",
@@ -45,20 +57,7 @@ export const REJECT_REASONS = [
   "재직 기간이 끝났어요",
 ] as const;
 
-export function categoryFor(position: ClaimedPosition): PositionCategory {
-  switch (position) {
-    case "teacher":
-    case "fixed_term_teacher":
-      return "teacher";
-    case "senior_teacher":
-      return "senior_teacher";
-    case "vice_principal":
-    case "principal":
-      return "administrator";
-    case "supervisor":
-      return "supervisor";
-  }
-}
+export const categoryFor = categoryOf;
 
 export function claimedPositionLabel(value: ClaimedPosition): string {
   return CLAIMED_POSITIONS.find((p) => p.value === value)?.label ?? value;
@@ -118,29 +117,148 @@ export async function getTeacherState(db: Db, userId: string, today = todayInKor
   };
 }
 
+/** 문서확인번호를 서버 비밀값으로 HMAC. 숫자·영문만 남겨 표기 차이를 없앤다. */
+export function confirmationHashOf(number: string): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) throw new Error("BETTER_AUTH_SECRET이 없습니다.");
+  return createHmac("sha256", secret).update(number.replace(/[^0-9A-Z]/gi, "").toUpperCase()).digest("hex");
+}
+
+/** 자동 심사에 쓰는 파일럿 지역 운영 학교 목록. */
+export async function loadSchoolCandidates(db: Db): Promise<SchoolCandidate[]> {
+  return db
+    .select({ id: schema.schools.id, name: schema.schools.name, region: schema.schools.region, level: schema.schools.level })
+    .from(schema.schools)
+    .where(eq(schema.schools.isActive, true));
+}
+
+/** 다른 계정의 검토 중·승인 신청이 같은 파일이나 같은 문서확인번호를 썼는지. */
+async function isReusedByAnotherAccount(db: Db, userId: string, fileSha: string, confirmationHash: string | null) {
+  const sameDoc = confirmationHash
+    ? or(
+        eq(teacherVerificationRequests.fileSha256, fileSha),
+        eq(teacherVerificationRequests.confirmationHash, confirmationHash),
+      )
+    : eq(teacherVerificationRequests.fileSha256, fileSha);
+  const rows = await db
+    .select({ id: teacherVerificationRequests.id })
+    .from(teacherVerificationRequests)
+    .where(
+      and(
+        ne(teacherVerificationRequests.userId, userId),
+        inArray(teacherVerificationRequests.status, ["pending", "approved"]),
+        sameDoc,
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** 검토 중 운영자에게 보여 줄 심사 결과(이름은 애초에 들어 있지 않다). */
+export type StoredScreening = Pick<ScreeningResult, "outcome" | "flags" | "extracted">;
+
+export type SubmitResult =
+  | { requestId: number; outcome: "auto_reject"; rejectReason: string }
+  | { requestId: number; outcome: "ready" | "needs_review" };
+
+const UNREADABLE: ScreeningResult = {
+  outcome: "auto_reject",
+  rejectReason: "PDF 파일을 열 수 없어요. 발급받은 원본 PDF로 다시 신청해 주세요.",
+  flags: [],
+  extracted: {
+    detectedPosition: null,
+    positionCategory: null,
+    isFixedTerm: false,
+    periodEnd: null,
+    issuedOn: null,
+    confirmationNumber: null,
+    school: null,
+    region: null,
+  },
+};
+
 export async function submitVerificationRequest(
   db: Db,
-  input: { userId: string; claimedPosition: ClaimedPosition; bytes: Uint8Array },
-): Promise<{ requestId: number }> {
+  input: { userId: string; claimedPosition: ClaimedPosition; bytes: Uint8Array; today?: string },
+): Promise<SubmitResult> {
   if (!CLAIMED_POSITIONS.some((p) => p.value === input.claimedPosition)) {
     throw new VerificationError("직위를 골라 주세요.", "INVALID_INPUT");
   }
   const check = checkPdf(input.bytes);
   if (!check.ok) throw new VerificationError(check.message, "INVALID_FILE");
 
-  const fileKey = await storeVerificationFile(input.bytes);
+  const pending = await db
+    .select({ id: teacherVerificationRequests.id })
+    .from(teacherVerificationRequests)
+    .where(and(eq(teacherVerificationRequests.userId, input.userId), eq(teacherVerificationRequests.status, "pending")))
+    .limit(1);
+  if (pending.length > 0) {
+    throw new VerificationError("이미 검토 중인 신청이 있어요. 결과를 기다려 주세요.", "ALREADY_PENDING");
+  }
+
+  const fileSha256 = sha256Hex(input.bytes);
+  let facts: PdfFacts | null = null;
   try {
+    facts = await extractPdfFacts(input.bytes);
+  } catch {
+    facts = null;
+  }
+
+  let screening: ScreeningResult = UNREADABLE;
+  let confirmationHash: string | null = null;
+  if (facts) {
+    const number = findConfirmationNumber(facts.text);
+    confirmationHash = number ? confirmationHashOf(number) : null;
+    screening = screenCertificate({
+      facts,
+      claimedPosition: input.claimedPosition,
+      schools: await loadSchoolCandidates(db),
+      today: input.today ?? todayInKorea(),
+      reusedByAnotherAccount: await isReusedByAnotherAccount(db, input.userId, fileSha256, confirmationHash),
+    });
+  }
+
+  const base = {
+    userId: input.userId,
+    claimedPosition: input.claimedPosition,
+    fileSize: input.bytes.byteLength,
+    fileSha256,
+    confirmationHash,
+  };
+
+  // 자동 반려: 파일을 저장하지 않고 결과만 남긴다.
+  if (screening.outcome === "auto_reject") {
+    const reason = screening.rejectReason ?? "재직증명서를 확인할 수 없어요.";
+    const now = new Date();
     const [row] = await db
       .insert(teacherVerificationRequests)
       .values({
-        userId: input.userId,
-        claimedPosition: input.claimedPosition,
-        fileKey,
-        fileSize: input.bytes.byteLength,
-        fileSha256: sha256Hex(input.bytes),
+        ...base,
+        status: "rejected",
+        decidedAt: now,
+        fileDeletedAt: now,
+        rejectReason: reason,
+        screening: { outcome: "auto_reject", flags: screening.flags.map((f) => f.code) },
       })
       .returning({ id: teacherVerificationRequests.id });
-    return { requestId: row.id };
+    await recordAudit(db, {
+      actorId: null,
+      action: "verification.auto_rejected",
+      targetType: "verification_request",
+      targetId: String(row.id),
+      reason,
+    });
+    return { requestId: row.id, outcome: "auto_reject", rejectReason: reason };
+  }
+
+  const fileKey = await storeVerificationFile(input.bytes);
+  try {
+    const stored: StoredScreening = { outcome: screening.outcome, flags: screening.flags, extracted: screening.extracted };
+    const [row] = await db
+      .insert(teacherVerificationRequests)
+      .values({ ...base, fileKey, screening: stored })
+      .returning({ id: teacherVerificationRequests.id });
+    return { requestId: row.id, outcome: screening.outcome };
   } catch (error) {
     // DB에 못 남기면 파일도 남기지 않는다.
     await deleteVerificationFile(fileKey);
@@ -181,11 +299,13 @@ export async function listPendingRequests(db: Db) {
       claimedPosition: teacherVerificationRequests.claimedPosition,
       submittedAt: teacherVerificationRequests.submittedAt,
       fileSize: teacherVerificationRequests.fileSize,
+      screening: teacherVerificationRequests.screening,
     })
     .from(teacherVerificationRequests)
     .innerJoin(schema.user, eq(schema.user.id, teacherVerificationRequests.userId))
     .where(eq(teacherVerificationRequests.status, "pending"))
-    .orderBy(teacherVerificationRequests.submittedAt);
+    .orderBy(teacherVerificationRequests.submittedAt)
+    .then((rows) => rows.map((r) => ({ ...r, screening: r.screening as StoredScreening | null })));
 }
 
 export async function getRequestForReview(db: Db, requestId: number) {
@@ -201,12 +321,13 @@ export async function getRequestForReview(db: Db, requestId: number) {
       submittedAt: teacherVerificationRequests.submittedAt,
       decidedAt: teacherVerificationRequests.decidedAt,
       rejectReason: teacherVerificationRequests.rejectReason,
+      screening: teacherVerificationRequests.screening,
     })
     .from(teacherVerificationRequests)
     .innerJoin(schema.user, eq(schema.user.id, teacherVerificationRequests.userId))
     .where(eq(teacherVerificationRequests.id, requestId))
     .limit(1);
-  return row ?? null;
+  return row ? { ...row, screening: row.screening as StoredScreening | null } : null;
 }
 
 export async function recordAudit(
@@ -222,15 +343,19 @@ async function decide(
   requestId: number,
   set: Partial<typeof teacherVerificationRequests.$inferInsert>,
 ) {
-  const locked = await tx.execute<{ user_id: string; file_key: string | null }>(
-    sql`select user_id, file_key from teacher_verification_requests where id = ${requestId} and status = 'pending' for update`,
+  const locked = await tx.execute<{ user_id: string; file_key: string | null; screening: StoredScreening | null }>(
+    sql`select user_id, file_key, screening from teacher_verification_requests where id = ${requestId} and status = 'pending' for update`,
   );
   const row = locked.rows[0];
   if (!row) throw new VerificationError("이미 처리되었거나 없는 신청이에요.", "NOT_PENDING");
   const now = new Date();
+  // 결정 뒤에는 문서확인번호·학교 같은 추출값을 지우고 결과 종류와 확인 항목 코드만 남긴다.
+  const minimal = row.screening
+    ? { outcome: row.screening.outcome, flags: (row.screening.flags ?? []).map((f) => f.code) }
+    : null;
   await tx
     .update(teacherVerificationRequests)
-    .set({ ...set, decidedAt: now, fileKey: null, fileDeletedAt: now })
+    .set({ ...set, decidedAt: now, fileKey: null, fileDeletedAt: now, screening: minimal })
     .where(eq(teacherVerificationRequests.id, requestId));
   return { userId: row.user_id, fileKey: row.file_key };
 }
@@ -244,8 +369,14 @@ export async function approveRequest(
     positionCategory: PositionCategory;
     isFixedTerm: boolean;
     expiresOn: string | null; // YYYY-MM-DD
+    // 발급처 진위확인을 마쳤는지와 그 방법. 없으면 승인할 수 없다(사용자 결정, 2026-11-26).
+    authenticity: { confirmed: boolean; method: string };
   },
 ): Promise<void> {
+  const method = input.authenticity?.method?.trim() ?? "";
+  if (!input.authenticity?.confirmed || !method) {
+    throw new VerificationError("발급처 진위확인을 마치고 확인 방법을 적어야 승인할 수 있어요.", "INVALID_INPUT");
+  }
   if (input.isFixedTerm && !input.expiresOn) {
     throw new VerificationError("기간제 교원은 재직 기간 종료일을 넣어 주세요.", "INVALID_INPUT");
   }
@@ -274,6 +405,7 @@ export async function approveRequest(
       action: "verification.approved",
       targetType: "verification_request",
       targetId: String(input.requestId),
+      reason: `진위확인: ${method.slice(0, 100)}`,
     });
     return decided;
   });
@@ -344,7 +476,13 @@ export async function expireStale(db: Db, now = new Date()) {
   if (stale.length > 0) {
     await db
       .update(teacherVerificationRequests)
-      .set({ status: "expired", decidedAt: now, fileKey: null, fileDeletedAt: now })
+      .set({
+        status: "expired",
+        decidedAt: now,
+        fileKey: null,
+        fileDeletedAt: now,
+        screening: sql`jsonb_build_object('outcome', ${teacherVerificationRequests.screening}->'outcome')`,
+      })
       .where(inArray(teacherVerificationRequests.id, stale.map((s) => s.id)));
     for (const s of stale) if (s.fileKey) await deleteVerificationFile(s.fileKey);
   }

@@ -1,9 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { isRegion } from "@/lib/school-codes";
 import { requireAdmin } from "@/lib/access";
-import { VerificationError, POSITION_CATEGORIES, approveRequest, rejectRequest } from "@/lib/teacher-verification";
+import { isRegion } from "@/lib/school-codes";
+import { POSITION_CATEGORIES, VerificationError, approveRequest, rejectRequest } from "@/lib/teacher-verification";
 
 export type DecisionState = { message?: string };
 
@@ -19,6 +19,8 @@ export async function approveAction(_prev: DecisionState, fd: FormData): Promise
   const category = fd.get("positionCategory");
   const isFixedTerm = fd.get("isFixedTerm") === "on";
   const expiresOn = String(fd.get("expiresOn") ?? "").trim() || null;
+  const authenticityConfirmed = fd.get("authenticityConfirmed") === "on";
+  const authenticityMethod = String(fd.get("authenticityMethod") ?? "");
   if (!requestId) return { message: "잘못된 요청이에요." };
   if (!isRegion(region)) return { message: "소속 지역을 골라 주세요." };
   const positionCategory = POSITION_CATEGORIES.find((c) => c.value === category)?.value;
@@ -31,6 +33,7 @@ export async function approveAction(_prev: DecisionState, fd: FormData): Promise
       positionCategory,
       isFixedTerm,
       expiresOn: isFixedTerm ? expiresOn : null,
+      authenticity: { confirmed: authenticityConfirmed, method: authenticityMethod },
     });
   } catch (e) {
     if (e instanceof VerificationError) return { message: e.message };

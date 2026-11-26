@@ -36,6 +36,10 @@ Next.js(App Router)·TypeScript 웹 앱, PostgreSQL, Better Auth를 쓴다. MSI 
 - **P1-A(계정과 교원 인증) 완료.** 가입·이메일 확인·로그인·비밀번호 재설정, 재직증명서 PDF 제출과 운영자 검토가 동작한다. 메일은 아직 개발 메일함(`storage/dev-mail/`)에만 쌓인다.
 - 다음: P1-B 게시판. 사용자 확인이 필요한 것은 [작업 기록](docs/WORKLOG.md)의 ‘남은 일’에 있다.
 
+## 노트북 운영
+
+Ubuntu 서버에서는 Docker Compose로 앱과 PostgreSQL을 실행한다. 설치, 환경변수, Cloudflare 연결, 백업과 업데이트 절차는 [사용자가 단계별로 할일](docs/사용자가%20단계별로%20할일.md)을 따른다.
+
 ## 개발 환경
 
 필요한 것: Node.js 22, PostgreSQL 16(로컬).

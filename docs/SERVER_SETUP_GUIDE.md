@@ -1,5 +1,7 @@
 # 블라인드 스쿨 서버 설치와 유지보수 안내
 
+노트북에 포털을 실제로 배포할 때는 [사용자가 단계별로 할일](사용자가%20단계별로%20할일.md)의 Docker Compose 절차를 따른다. 아래에는 Ubuntu 설치와 SSH, 터널을 개별적으로 확인하는 실습 절차가 있다.
+
 MSI Modern 14 C7M-051XKR에 Ubuntu Server 24.04 LTS를 설치하고, 집에서 운영하는 포털을 Cloudflare Tunnel로 공개하는 실습 안내다. 각 단계의 **통과 기준**을 확인한 뒤 다음 단계로 넘어간다. 명령에서 `내계정`, IP 주소, 도메인은 실제 값으로 바꾼다.
 
 관련 문서 [기술 스택과 운영 계획](TECH_STACK.md) · [기능 구현 계획](IMPLEMENTATION_PLAN.md) · [홈페이지 구조와 디자인](HOMEPAGE_DESIGN.md)

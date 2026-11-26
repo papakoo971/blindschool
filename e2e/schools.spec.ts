@@ -69,6 +69,7 @@ test.describe("검색 결과", () => {
 
   test("AC-5 같은 이름의 학교를 지역과 학교급으로 구분할 수 있다", async ({ page }) => {
     await page.goto("/schools?q=%ED%95%9C%EB%B9%9B%EC%B4%88");
+    await expect(resultLinks(page)).toHaveCount(2);
     const texts = await resultLinks(page).allInnerTexts();
     expect(texts).toHaveLength(2);
     expect(texts.some((t) => t.includes("구미시"))).toBe(true);

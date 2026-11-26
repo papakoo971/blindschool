@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -59,9 +60,16 @@ export const teacherVerificationRequests = pgTable(
     reviewerId: text("reviewer_id").references(() => user.id, { onDelete: "set null" }),
     rejectReason: text("reject_reason"),
     fileDeletedAt: timestamp("file_deleted_at", { withTimezone: true }),
+    // 자동 심사 결과. 검토 중에는 운영자가 볼 추출값(문서확인번호, 학교 등)을 담고,
+    // 결정이 나면 결과 종류와 확인 항목 코드만 남긴다.
+    screening: jsonb("screening"),
+    // 문서확인번호의 HMAC. 번호 자체는 남기지 않고, 같은 문서를 다른 계정이 다시 쓰는 것을 막는다.
+    confirmationHash: text("confirmation_hash"),
   },
   (t) => [
     index("tvr_status_idx").on(t.status, t.submittedAt),
+    index("tvr_confirmation_hash_idx").on(t.confirmationHash),
+    index("tvr_file_sha_idx").on(t.fileSha256),
     // 한 회원은 검토 중인 신청을 하나만 가질 수 있다.
     uniqueIndex("tvr_one_pending_per_user").on(t.userId).where(sql`${t.status} = 'pending'`),
   ],

@@ -17,6 +17,7 @@
 # env files (secrets). Only the example is committed.
 .env*
 !.env.example
+!.env.compose.example
 
 # typescript
 *.tsbuildinfo

@@ -39,8 +39,9 @@ export async function POST(request: Request) {
   }
   if (file.size > MAX_FILE_BYTES) return fail(413, "파일이 5MB보다 커요. 더 작은 PDF로 저장해 주세요.");
 
+  let result: Awaited<ReturnType<typeof submitVerificationRequest>>;
   try {
-    await submitVerificationRequest(db, {
+    result = await submitVerificationRequest(db, {
       userId: viewer.id,
       claimedPosition: position,
       bytes: new Uint8Array(await file.arrayBuffer()),
@@ -52,5 +53,8 @@ export async function POST(request: Request) {
     console.error("재직증명서 저장 실패:", error instanceof Error ? error.message : error);
     return fail(500, "신청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
-  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    { ok: true, outcome: result.outcome, message: result.outcome === "auto_reject" ? result.rejectReason : undefined },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

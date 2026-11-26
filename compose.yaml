@@ -1,0 +1,68 @@
+name: blindschool
+
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: blindschool
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the Compose env file}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?Set DB_MIGRATOR_PASSWORD in the Compose env file}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in the Compose env file}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "blindschool"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging:
+      driver: local
+
+  app:
+    image: ${COMPOSE_PROJECT_NAME}-app
+    build:
+      context: .
+      args:
+        TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?Set TURNSTILE_SITE_KEY in the Compose env file}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      DATABASE_URL: postgresql://blindschool_app:${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in the Compose env file}@db:5432/blindschool
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL in the Compose env file}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in the Compose env file}
+      VERIFICATION_FILE_KEY: ${VERIFICATION_FILE_KEY:?Set VERIFICATION_FILE_KEY in the Compose env file}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-dev}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?Set TURNSTILE_SITE_KEY in the Compose env file}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?Set TURNSTILE_SECRET_KEY in the Compose env file}
+      NEIS_API_KEY: ${NEIS_API_KEY:-}
+      STORAGE_DIR: /app/storage
+    volumes:
+      - app-storage:/app/storage
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging:
+      driver: local
+
+  migrate:
+    profiles: [tools]
+    image: ${COMPOSE_PROJECT_NAME}-app
+    pull_policy: never
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://blindschool_migrator:${DB_MIGRATOR_PASSWORD:?Set DB_MIGRATOR_PASSWORD in the Compose env file}@db:5432/blindschool
+    command: ["npm", "run", "db:migrate"]
+
+volumes:
+  db-data:
+  app-storage:

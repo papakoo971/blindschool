@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { CheckboxField, Notice, SelectField, SubmitButton, TextField } from "@/components/form-parts";
+import type { Region } from "@/db/schema";
 import type { PositionCategory } from "@/db/teacher-schema";
 import { REGIONS } from "@/lib/school-codes";
 import { approveAction, rejectAction, type DecisionState } from "../actions";
@@ -12,31 +13,31 @@ const CATEGORY_OPTIONS: { value: PositionCategory; label: string }[] = [
   { value: "supervisor", label: "교육전문직" },
 ];
 
+const METHODS = ["정부24 문서확인번호 조회", "발급 기관 전화 확인"];
+
 export function DecisionForms({
   requestId,
-  defaultCategory,
-  defaultFixedTerm,
+  defaults,
   rejectReasons,
 }: {
   requestId: number;
-  defaultCategory: PositionCategory;
-  defaultFixedTerm: boolean;
+  defaults: { region: Region | null; category: PositionCategory; isFixedTerm: boolean; expiresOn: string | null };
   rejectReasons: string[];
 }) {
   const [approveState, approve, approving] = useActionState<DecisionState, FormData>(approveAction, {});
   const [rejectState, reject, rejecting] = useActionState<DecisionState, FormData>(rejectAction, {});
-  const [fixedTerm, setFixedTerm] = useState(defaultFixedTerm);
+  const [fixedTerm, setFixedTerm] = useState(defaults.isFixedTerm);
   const [reason, setReason] = useState("");
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <form action={approve} className="grid content-start gap-4 rounded-xl border p-4" aria-labelledby="approve-heading">
         <h2 id="approve-heading" className="text-lg font-semibold">
-          승인
+          2. 승인
         </h2>
         {approveState.message && <Notice tone="error">{approveState.message}</Notice>}
         <input type="hidden" name="requestId" value={requestId} />
-        <SelectField id="approve-region" name="region" label="소속 지역" defaultValue="" required>
+        <SelectField id="approve-region" name="region" label="소속 지역" defaultValue={defaults.region ?? ""} required>
           <option value="" disabled>
             골라 주세요
           </option>
@@ -46,7 +47,7 @@ export function DecisionForms({
             </option>
           ))}
         </SelectField>
-        <SelectField id="approve-category" name="positionCategory" label="직위 분류" defaultValue={defaultCategory}>
+        <SelectField id="approve-category" name="positionCategory" label="직위 분류" defaultValue={defaults.category}>
           {CATEGORY_OPTIONS.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
@@ -68,9 +69,23 @@ export function DecisionForms({
             type="date"
             label="재직 기간 종료일"
             hint="이 날까지 게시판을 쓸 수 있어요."
+            defaultValue={defaults.expiresOn ?? ""}
             required
           />
         )}
+        <fieldset className="grid gap-3 rounded-lg bg-muted p-3">
+          <legend className="sr-only">진위확인</legend>
+          <SelectField id="approve-method" name="authenticityMethod" label="진위확인 방법" defaultValue={METHODS[0]}>
+            {METHODS.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </SelectField>
+          <CheckboxField id="approve-authentic" name="authenticityConfirmed">
+            발급처에서 진위를 확인했고, 내용이 제출한 문서와 같아요. (필수)
+          </CheckboxField>
+        </fieldset>
         <SubmitButton pending={approving} pendingLabel="승인하는 중…">
           승인하고 파일 지우기
         </SubmitButton>
