@@ -1,0 +1,11 @@
+# 매일 운영 DB를 덤프해 공개키로 암호화한다(scripts/ops/backup-db.sh).
+# 공개키 지문은 %h/blindschool-config/backup.env에 BACKUP_GPG_RECIPIENT=... 로 적는다.
+# 노트북 밖으로 옮기는 단계는 아직 정하지 않았다(docs/PILOT_DECISIONS.md).
+[Unit]
+Description=Blindschool encrypted database backup
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/blindschool/current
+EnvironmentFile=%h/blindschool-config/backup.env
+ExecStart=%h/blindschool/current/scripts/ops/backup-db.sh %h/blindschool-config/production.env blindschool

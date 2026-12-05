@@ -23,6 +23,7 @@ Next.js(App Router)·TypeScript 웹 앱, PostgreSQL, Better Auth를 쓴다. MSI 
 | 문서 | 내용 |
 | --- | --- |
 | [작업 기록](docs/WORKLOG.md) | **날짜별 진행 상황.** 한 일, 정한 것, 남은 일, 다음에 시작할 곳 |
+| [파일럿 출시 전 결정 목록](docs/PILOT_DECISIONS.md) | **사용자가 정할 일.** 서비스 이름, 도메인, 메일, 실제 증명서 샘플, 백업 보관처, 운영 기준 |
 | [제품 요구사항(PRD)](docs/PRD.md) | **기준 문서.** 목표와 비목표, 대상 사용자, 출시 범위(P0·P1·P2), 기능·비기능 요구사항, 지표, 남은 결정 |
 | [구현 계획](docs/IMPLEMENTATION_PLAN.md) | 화면별 완료 기준, 데이터와 권한, 교원 인증, 단계별 작업 순서, 확정이 필요한 결정 |
 | [홈페이지 구조와 디자인](docs/HOMEPAGE_DESIGN.md) | 메뉴와 경로, 첫 화면 구성, 상태별 화면, 색상·글꼴·컴포넌트 기준 |
@@ -36,7 +37,8 @@ Next.js(App Router)·TypeScript 웹 앱, PostgreSQL, Better Auth를 쓴다. MSI 
 - **P1-A(계정과 교원 인증) 완료.** 가입·이메일 확인·로그인·비밀번호 재설정, 재직증명서 PDF 제출과 운영자 검토가 동작한다. 메일은 아직 개발 메일함(`storage/dev-mail/`)에만 쌓인다.
 - **P1-B(지역 게시판) 완료.** 글·댓글·알림, 지역·직위·학교급 필터, 학교 프로필에서 질문하기가 동작한다.
 - **P1-C(신고와 운영) 완료.** 신고, 운영 화면(`/admin`), 숨김·이용 제한, 학교 정보 오류 제보, 기간제 만료 안내가 동작한다. **P1 기능 개발 완료.**
-- 다음: 서버 배포와 파일럿 준비. 사용자 확인이 필요한 것은 [작업 기록](docs/WORKLOG.md)의 ‘남은 일’에 있다.
+- **연습 배포 확인(2026-12-05).** 이 서버에서 Docker Compose 연습 사이트를 띄워 가입부터 승인·글쓰기 화면까지, 정리 작업, 암호화 백업·복원을 확인했다.
+- 다음: 파일럿 준비. 사용자가 정할 일은 [파일럿 출시 전 결정 목록](docs/PILOT_DECISIONS.md)에 있다.
 
 ## 노트북 운영
 
@@ -51,6 +53,7 @@ npm install
 cp .env.example .env.local      # DB 주소와 나이스 키를 채운다
 npm run db:migrate              # 개발 DB에 표 만들기
 npm run db:migrate -- --test    # 테스트 DB에 표 만들기
+npm run schools:seed -- --test  # 테스트 DB에 샘플 학교 넣기 (npm test의 인증 테스트가 이 학교를 쓴다)
 npm run schools:seed            # 샘플 학교 30건 넣기 (나이스 키가 없을 때)
 npm run dev                     # http://localhost:3000
 ```
@@ -75,6 +78,7 @@ npm run dev                     # http://localhost:3000
 | 명령 | 하는 일 |
 | --- | --- |
 | `npm run sample:certificate` | 연습용 가짜 재직증명서 PDF를 만든다(자동 심사 통과용). `-- --fixed-term`, `-- --position 교감`, `-- --show-rrn`(자동 반려 확인) |
+| `scripts/ops/backup-db.sh <env 파일> <프로젝트>` | DB를 덤프해 공개키로 암호화한다. `BACKUP_GPG_RECIPIENT`가 필요하다. 매일 실행은 `deploy/systemd/`의 타이머로 한다. |
 
 이 저장소는 Next.js 16을 쓴다. 이전 버전과 다른 점이 많으므로 코드를 고치기 전에 `node_modules/next/dist/docs/`의 해당 문서를 읽는다([AGENTS.md](AGENTS.md)).
 

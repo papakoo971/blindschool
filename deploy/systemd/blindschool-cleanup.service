@@ -1,0 +1,10 @@
+# 매일 인증 자료 정리(만료된 신청, 기간제 자격 만료, 남은 파일 삭제, 만료 14일 전 안내).
+# 사용자 단위(systemctl --user)로 설치한다. sudo가 필요 없고, 계정에 linger가 켜져 있어야 로그아웃 뒤에도 돈다.
+# %h는 이 계정의 홈 폴더다. 배포 폴더와 환경 파일 위치가 다르면 아래 두 경로를 고친다.
+[Unit]
+Description=Blindschool verification cleanup
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/blindschool/current
+ExecStart=/usr/bin/docker compose --env-file %h/blindschool-config/production.env -p blindschool exec -T app npm run verifications:cleanup

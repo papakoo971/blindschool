@@ -1,6 +1,7 @@
 // 테스트용 가짜 재직증명서 PDF를 만든다(개발 의존성만 쓴다. 운영 코드에서 import 금지).
 // 한글은 나눔고딕(OFL, 한글 글자만 담긴 파일), 숫자·기호는 PDF 기본 글꼴로 나눠 그린다.
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
@@ -29,7 +30,22 @@ export type FixtureOptions = {
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 
 // 글꼴을 한 번만 해석해 재사용한다. fontkit이 읽은 글자 모양을 기억해 문서마다 다시 읽지 않는다(약 6배 빠름).
-const KOREAN_FONT_PATH = path.resolve("node_modules/@fontsource/nanum-gothic/files/nanum-gothic-korean-400-normal.woff");
+const KOREAN_FONT_PATH = resolveKoreanFont();
+
+// 실행한 폴더, 그다음 실행 중인 스크립트(또는 테스트 도구)의 위치에서 글꼴 패키지를 찾는다.
+// 그래서 프로젝트 밖 폴더에서 스크립트를 실행해도 찾는다. Playwright가 이 파일을 CommonJS로 바꾸므로 import.meta는 쓰지 않는다.
+function resolveKoreanFont(): string {
+  const spec = "@fontsource/nanum-gothic/files/nanum-gothic-korean-400-normal.woff";
+  const bases = [path.join(process.cwd(), "_"), process.argv[1]].filter((b): b is string => !!b);
+  for (const base of bases) {
+    try {
+      return createRequire(path.resolve(base)).resolve(spec);
+    } catch {
+      // 다음 위치에서 찾는다.
+    }
+  }
+  throw new Error("나눔고딕 글꼴(@fontsource/nanum-gothic)을 찾지 못했어요. npm install을 확인하세요.");
+}
 let koreanFontBytes: Buffer | null = null;
 let parsedKoreanFont: ReturnType<typeof fontkit.create> | null = null;
 const cachedFontkit = {
